@@ -99,7 +99,37 @@
           :unit="gap.unit"
           :height="240"
         />
-        <div class="muted legend-tip">实心圆点＝原有实测；方点＝补回实测；虚线空心点＝已批准估算；金色菱形＝本次候选（未批准）。</div>
+        <div class="muted legend-tip">实心圆点＝原有实测；方点＝补回实测；虚线空心点＝已批准估算；金色菱形＝本次候选（未批准）。图例与点位均为示例数据。</div>
+        <div class="pd-toggle">
+          <el-button link type="primary" size="small" @click="pointDetailOpen = !pointDetailOpen">
+            {{ pointDetailOpen ? '收起逐时点明细' : '展开逐时点明细' }}
+          </el-button>
+          <span class="muted">应采 {{ expectedSlots(gap).length }} 个时点，按采集时刻列出当前采用值与来源；缺口内缺测时点标「缺测」</span>
+        </div>
+        <el-table v-if="pointDetailOpen" :data="gapPointRows(gap)" size="small" border height="230" class="mt8">
+          <el-table-column label="采集时刻" width="180">
+            <template #default="{ row }"><span class="mono">{{ fmtTime(row.at) }}</span></template>
+          </el-table-column>
+          <el-table-column label="当前采用值" width="120" align="right">
+            <template #default="{ row }">{{ row.current && row.current.adoptedValue !== null ? num(row.current.adoptedValue) : '—' }}</template>
+          </el-table-column>
+          <el-table-column label="原始值" width="110" align="right">
+            <template #default="{ row }">{{ row.current && row.current.rawValue !== null && row.current.rawValue !== undefined ? row.current.rawValue : '—' }}</template>
+          </el-table-column>
+          <el-table-column label="来源" width="130">
+            <template #default="{ row }">{{ row.current ? dictLabel('sourceType', row.current.sourceType) : '—' }}</template>
+          </el-table-column>
+          <el-table-column label="质量" width="110">
+            <template #default="{ row }">
+              <el-tag :type="tagType(dictTone('quality', row.quality))" size="small" effect="light">{{ dictLabel('quality', row.quality) }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="说明" min-width="260">
+            <template #default="{ row }">
+              <span :class="row.current ? 'muted' : 'bad-text'">{{ row.current ? '已有采用记录' : '缺口内缺测时点，需本次修复' }}</span>
+            </template>
+          </el-table-column>
+        </el-table>
       </div>
 
       <template v-if="step === 1">
@@ -136,7 +166,7 @@
           <div class="sec-title">人工补录 · 逐行登记实测值</div>
           <el-alert type="info" :closable="false" class="mb8"
             title="采集时刻必须落在本次缺口处理范围内；来源凭证可上传或选择，缺少凭证的行可保存为该行的错误行，不可提交。" />
-          <el-table :data="manualRows" size="small" border>
+          <el-table :data="manualRows" size="small" border :row-class-name="manualRowClass">
             <el-table-column label="采集时刻" width="190">
               <template #default="{ row }">
                 <el-select v-model="row.at" placeholder="选择时点" size="small" style="width: 100%">
@@ -206,14 +236,17 @@
         <div v-else-if="method === 'backfill'" class="panel">
           <div class="sec-title">历史回填 · 来源文件与字段映射</div>
           <div class="bf-head">
-            <span class="k">来源文件</span>
-            <el-select v-model="backfillSource" size="small" style="width: 340px" placeholder="选择授权来源文件">
-              <el-option v-for="s in backfillSources" :key="s.id" :label="s.name" :value="s.id" />
+            <el-radio-group v-model="backfillKind" size="small" class="bf-kind">
+              <el-radio-button value="file">来源文件</el-radio-button>
+              <el-radio-button value="batch">授权历史批次</el-radio-button>
+            </el-radio-group>
+            <el-select v-model="backfillSource" size="small" style="width: 360px" :placeholder="backfillKind === 'batch' ? '选择授权历史批次' : '选择授权来源文件'">
+              <el-option v-for="s in backfillOptions" :key="s.id" :label="s.name" :value="s.id" />
             </el-select>
             <el-tag v-if="backfillAuthorized" type="success" size="small" effect="plain">已授权</el-tag>
             <el-tag v-else type="warning" size="small" effect="plain">未授权，不可回填</el-tag>
             <span class="sp" />
-            <span class="muted">授权历史批次：AUTH-DF-0031 · 只读引用，不改原文件</span>
+            <span class="muted">只读引用，不改原文件或原批次</span>
           </div>
           <div class="map-preview">
             <div class="mp-title">映射预览（必须明确哪一列是采集时刻、哪一列是实测值）</div>
@@ -311,7 +344,7 @@
         </div>
 
         <div class="panel table-panel">
-          <el-table :data="inRangeRows" size="small" border stripe height="calc(100vh - 430px)" :row-class-name="rowClass">
+          <el-table :data="inRangeRows" size="small" border stripe height="calc(100vh - 470px)" :row-class-name="rowClass" class="check-table" @row-click="showCheckReason">
             <el-table-column label="时间" width="170">
               <template #default="{ row }"><span class="mono">{{ fmtTime(row.collectedAt) }}</span></template>
             </el-table-column>
@@ -355,8 +388,16 @@
             </el-table-column>
             <template #empty><span class="muted">没有可提交的候选记录</span></template>
           </el-table>
+          <div v-if="checkDetail" class="row-detail">
+            <el-alert
+              :type="checkDetail.checkStatus === 'error' ? 'error' : (checkDetail.checkStatus === 'conflict' ? 'warning' : 'info')"
+              :closable="true" @close="checkDetail = null"
+              :title="fmtTime(checkDetail.collectedAt) + ' · ' + dictLabel('checkStatus', checkDetail.checkStatus) + '：' + (checkDetail.checkReason || '校验通过，无问题原因')"
+              :description="'生成方式 ' + dictLabel('repairMethod', checkDetail.method) + '；原始值 ' + (checkDetail.rawValue === null || checkDetail.rawValue === undefined ? '—' : checkDetail.rawValue) + '；当前采用值 ' + (checkDetail.currentAdoptedValue === null || checkDetail.currentAdoptedValue === undefined ? '—' : num(checkDetail.currentAdoptedValue)) + '；候选值 ' + checkDetail.candidateValue + ' ' + gap.unit + '；凭证 ' + (checkDetail.sourceEvidence || '—')"
+            />
+          </div>
           <div class="row-detail">
-            <span class="muted">同值重复行可跳过、不生成重复采用版本；错误行不计入可提交数量；未解决冲突的行不能提交复核通过。</span>
+            <span class="muted">点任意行查看该行的具体校验原因；同值重复行可跳过、不生成重复采用版本；错误行不计入可提交数量；未解决冲突的行不能提交复核通过。</span>
           </div>
         </div>
 
@@ -433,7 +474,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -447,7 +488,7 @@ import {
   gapById, expectedSlots, rateStats, methodOptions, interpolationCheck,
   buildManualRows, buildBackfillRows, buildResumeRows, buildInterpolationRows,
   submitBatch, batchesOf, candidatesOf, saveDraft, draftOf,
-  pointsBetween, pointAt
+  pointsBetween, pointAt, gapPointRows
 } from '../mock/station-ops'
 
 const route = useRoute()
@@ -479,6 +520,9 @@ const backfillSource = ref('')
 const backfillPreview = ref([])
 const interpPreview = ref([])
 const manualRows = ref([])
+const pointDetailOpen = ref(false)
+const manualBadIndex = ref(-1)
+const checkDetail = ref(null)
 const resumeRun = reactive({ running: false, progress: 0, state: '等待', failAt: 0 })
 
 const EVIDENCES = ['现场水尺读数照片 EVD-0001.jpg', '现场记录表 EVD-0002.jpg', '实验室采样记录 EVD-0003.jpg']
@@ -492,6 +536,22 @@ function blankRow(at) {
 const methodList = computed(() => (gap.value ? methodOptions(gap.value) : []))
 const interp = computed(() => (gap.value ? interpolationCheck(gap.value) : { ok: false, maxGap: 12 }))
 const backfillSources = computed(() => (gap.value && gap.value.backfillSources ? gap.value.backfillSources : []))
+const backfillKind = ref('file')
+const backfillOptions = computed(() => backfillSources.value.filter((s) => (s.kind || 'file') === backfillKind.value))
+watch(backfillKind, () => {
+  const first = backfillOptions.value[0]
+  backfillSource.value = first ? first.id : ''
+})
+watch(backfillSource, (id) => {
+  if (method.value === 'backfill' && gap.value && id) {
+    backfillPreview.value = buildBackfillRows(gap.value, id)
+  }
+})
+watch(method, (m) => {
+  if (m === 'backfill' && gap.value && backfillSource.value) {
+    backfillPreview.value = buildBackfillRows(gap.value, backfillSource.value)
+  }
+})
 const backfillAuthorized = computed(() => {
   const s = backfillSources.value.find((x) => x.id === backfillSource.value)
   return !!(s && s.authorized)
@@ -542,6 +602,27 @@ const trendPoints = computed(() => {
 const trendCandidates = computed(() => rows.value
   .filter((r) => r.checkStatus !== 'error')
   .map((r) => ({ collectedAt: r.collectedAt, candidateValue: r.candidateValue, method: r.method })))
+
+function manualRowClass({ rowIndex }) {
+  return rowIndex === manualBadIndex.value ? 'manual-bad-row' : ''
+}
+
+function showCheckReason(row) { checkDetail.value = row }
+
+// 缺依据时定位到第一处问题行，而不是只弹一条提示
+function locateManualProblem() {
+  const idx = manualRows.value.findIndex((r) => {
+    const e = manualError(r)
+    return e && e !== '缺少来源凭证，可保存草稿但不可提交'
+  })
+  if (idx < 0) return -1
+  manualBadIndex.value = idx
+  nextTick(() => {
+    const el = document.querySelector('.manual-bad-row')
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  })
+  return idx
+}
 
 function manualError(row) {
   const g = gap.value
@@ -604,7 +685,7 @@ function applyMethod(v) {
     if (!manualRows.value.length) addRow()
   } else if (v === 'backfill') {
     backfillSource.value = (backfillSources.value[0] || {}).id || ''
-    backfillPreview.value = buildBackfillRows(gap.value)
+    backfillPreview.value = buildBackfillRows(gap.value, backfillSource.value)
   } else if (v === 'interpolation') {
     interpPreview.value = interp.value.ok ? buildInterpolationRows(gap.value) : []
   } else if (v === 'resume') {
@@ -643,9 +724,13 @@ function toPreview() {
   if (!can('repair')) { ElMessage.warning('当前角色无补录 / 续传 / 回填 / 插值权限'); return }
   let built = []
   if (method.value === 'manual') {
-    const bad = manualRows.value.find((r) => { const e = manualError(r); return e && e !== '缺少来源凭证，可保存草稿但不可提交' })
     if (!manualRows.value.length) { ElMessage.warning('请至少登记一行实测记录'); return }
-    if (bad) { ElMessage.warning(manualError(bad)); return }
+    const badIdx = locateManualProblem()
+    if (badIdx >= 0) {
+      const bad = manualRows.value[badIdx]
+      ElMessage.warning('第 ' + (badIdx + 1) + ' 行：' + manualError(bad) + '（已定位到该行）')
+      return
+    }
     const payload = manualRows.value.map((r) => ({ at: r.at, value: Number(r.value), evidence: r.evidence }))
     built = buildManualRows(gap.value, payload)
     built.forEach((c, i) => {
@@ -657,7 +742,7 @@ function toPreview() {
     built = buildResumeRows(gap.value)
   } else if (method.value === 'backfill') {
     if (!backfillAuthorized.value) { ElMessage.warning('来源文件未授权，不可回填'); return }
-    built = buildBackfillRows(gap.value)
+    built = buildBackfillRows(gap.value, backfillSource.value)
   } else if (method.value === 'interpolation') {
     if (!interp.value.ok) { ElMessage.warning(interp.value.reason); return }
     built = buildInterpolationRows(gap.value)
@@ -731,7 +816,7 @@ function sourceNameText() {
 }
 function evidenceText() {
   if (method.value === 'manual') return manualRows.value.map((r) => r.evidence).filter(Boolean).join('；')
-  if (method.value === 'backfill') return backfillSource.value ? '来源文件 ' + backfillSource.value : ''
+  if (method.value === 'backfill') return backfillSource.value ? (backfillKind.value === 'batch' ? '授权历史批次 ' : '来源文件 ') + backfillSource.value : ''
   if (method.value === 'resume') return '报文重放 · 断点 ' + fmtTime(gap.value.startAt)
   const p = interp.value.prev
   const n = interp.value.next
@@ -811,7 +896,7 @@ function init() {
     }
     if (draft.backfillSource) backfillSource.value = draft.backfillSource
     pendingKey.value = draft.idempotencyKey || ''
-    if (method.value === 'backfill') backfillPreview.value = buildBackfillRows(g)
+    if (method.value === 'backfill') backfillPreview.value = buildBackfillRows(g, backfillSource.value)
     if (method.value === 'interpolation') interpPreview.value = interp.value.ok ? buildInterpolationRows(g) : []
   }
 }
@@ -848,6 +933,7 @@ onMounted(() => { init() })
 .kv .k { color: #6b7a90; min-width: 96px; }
 .kv .v { color: #1f2d3d; }
 .prog-line { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.bf-kind { margin-right: 4px; }
 .bf-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; }
 .bf-head .k { color: #6b7a90; }
 .map-preview { margin-bottom: 12px; }
@@ -875,6 +961,11 @@ onMounted(() => { init() })
 .cf-ev { margin-top: 6px; font-size: 12px; color: #556; line-height: 1.7; }
 .empty-state { padding: 40px 16px; text-align: center; }
 .legend-tip { font-size: 12px; margin-top: 6px; }
+.pd-toggle { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.pd-toggle .muted { font-size: 12px; }
+.check-table :deep(.el-table__row) { cursor: pointer; }
+:deep(.manual-bad-row) { background: #fff4f4; }
+:deep(.manual-bad-row td) { background: #fff4f4 !important; }
 .mb8 { margin-bottom: 8px; }
 .mt8 { margin-top: 8px; }
 .ml6 { margin-left: 6px; }

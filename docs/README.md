@@ -177,6 +177,9 @@ java -jar maintenance.jar --spring.profiles.active=prod
 - 验证：`vite build` 通过；上述 9 条路由用无头 Chrome 截图自测，控制台 0 错误、0 页面异常（截图在 `_shots/st-*.png`，按 `.gitignore` 不入库）。
 - 取舍：演示数据为本地 mock，未接真实站点接口；视频为「视频播放演示」占位，未接真实流；权限用页面内角色下拉模拟（`permState.role`），未接登录态权限。
 - 查漏补缺（同日第二轮，按七段验收说明逐项核对后修补）：① 趋势图 `@click="onPick"` 从未绑定，点图高亮行 / 点候选全部失效，已补（`components/StationTrend.vue`）；② 趋势新增 `datumChanges` 分段能力，基准变更处断线并标虚线与标签，无变更时如实提示「本区间基准未变更，趋势不分段」；③ `SurveyMap` 新增 `focus` 属性，名录「地图定位」可把地图飞到该站（`StationManageView` 用 `locateTarget={id, at}` 保证重复点击也触发）；④ 地图与列表按站点 id 双向联动并滚动定位（原按站名文本前缀匹配，标签截断会错），地图页脚补授权范围说明；⑤ 视频回放左侧站点改为可选下拉，切站保留回放页签；⑥ 告警确认 / 登记说明按角色开关（`ROLES[].alarmAck`：值守、数据经办可操作），无权限时按钮禁用并给文字说明，页头新增「演示权限」角色下拉；⑦ 设备展开的通道表按层位分组，同一层位的流速与流向成组展示（单位、基准仍按各自通道）；⑧ 名录页头权限下拉与抽屉样式微调。验证：`vite build` 通过，五条交互（点行定位 / 点图高亮 / 切站 / 地图定位跳转 / 角色切换后按钮禁用）均用无头 Chrome eval 断言通过，截图 `_shots/st-map-pan.png`、`st-hist-hl.png`、`st-alarm-perm.png`、`st-layer.png`。
+- 查漏补缺（同日第三轮，针对「监测数据断线补录」七段说明）：① 修复工作区趋势图下新增「展开逐时点明细」，按采集时刻列出当前采用值 / 原始值 / 来源 / 质量 / 说明，缺口内缺测行显式标「缺口内缺测时点，需本次修复」；② 人工补录提交前定位问题行（`manualRowClass` + `locateManualProblem` 滚动到第一处缺依据行并高亮），提示文案带行号；③ 校验预览表点任意行弹出该行具体校验原因与生成方式 / 原始值 / 当前采用值 / 候选值 / 单位 / 凭证；④ 插值禁用条件补「缺口区间内发生设备或通道变更」（`interpolationCheck` 读站点 `channelHistory` 判断生效时刻落在缺口内）；⑤ 历史回填支持「来源文件 / 授权历史批次」二选（`backfillKind` + `backfillOptions`，`buildBackfillRows(gap, sourceId)` 按所选来源生成凭证文本，切来源或切方式都重建预览）；⑥ 质量报告的「迟到实测替代估算保留旧版本并重算两率」在时点版本抽屉内如实呈现（原始值永久保留、旧版本不删、两率按新值重算）。
+- 环境记录：本机 `vite build`（默认配置）在 chunk 渲染阶段报 `[vite:esbuild-transpile] remove ...\esbuild-...: Access is denied`（esbuild 临时文件删除被拒），与代码无关；改用临时配置 `build: { target: 'esnext', minify: false }` 可正常产出 dist 完成验证（该临时配置不入库）。若本机恢复正常，仍按上面「启动步骤」的标准 `vite build` 执行。
+
 
 ## 左侧菜单
 

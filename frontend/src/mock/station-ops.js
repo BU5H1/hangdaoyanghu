@@ -470,7 +470,7 @@ export const GAPS = reactive([
     id: 'GAP-20261130-01', alarmId: 'ALM-20261130-01', stationId: 'ST-HK-001', deviceId: 'DEV-HK-0011', channelId: 'CH-HK-0011',
     element: '水位', startAt: at(9, 0), endAt: at(9, 30), unit: 'm', datum: '1985 国家高程基准', samplingPeriodMin: 5,
     expectedCount: 6, actualArrivedCount: 0, remainingCount: 0, status: 'closed', plannedStopPeriods: [],
-    backfillSources: [{ id: 'FILE-HK-WL-20261130.csv', name: '秀英港水位原始报文 20261130.csv', rows: 288, authorized: true }]
+    backfillSources: [{ id: 'FILE-HK-WL-20261130.csv', name: '秀英港水位原始报文 20261130.csv', rows: 288, authorized: true, kind: 'file' }]
   },
   {
     id: 'GAP-20261130-02', alarmId: 'ALM-20261130-02', stationId: 'ST-HK-002', deviceId: 'DEV-HK-0021', channelId: 'CH-HK-0021',
@@ -482,19 +482,25 @@ export const GAPS = reactive([
     id: 'GAP-20261130-03', alarmId: 'ALM-20261130-03', stationId: 'ST-DF-008', deviceId: 'DEV-DF-0081', channelId: 'CH-DF-0081',
     element: '水位', startAt: at(7, 0), endAt: at(7, 40), unit: 'm', datum: '理论最低潮面', samplingPeriodMin: 10,
     expectedCount: 4, actualArrivedCount: 0, remainingCount: 4, status: 'pendingReview', plannedStopPeriods: [],
-    backfillSources: [{ id: 'FILE-DF-WL-20261130.xlsx', name: '八所港水位历史回填 20261130.xlsx', rows: 144, authorized: true }]
+    backfillSources: [
+      { id: 'FILE-DF-WL-20261130.xlsx', name: '八所港水位历史回填 20261130.xlsx', rows: 144, authorized: true, kind: 'file' },
+      { id: 'BATCH-AUTH-DF-0031', name: '授权历史批次 AUTH-DF-0031（八所港 2026-11 水位回填）', rows: 144, authorized: true, kind: 'batch' }
+    ]
   },
   {
     id: 'GAP-20261130-04', alarmId: 'ALM-20261130-06', stationId: 'ST-YP-004', deviceId: 'DEV-YP-0041', channelId: 'CH-YP-0041',
     element: '气温', startAt: at(6, 0), endAt: at(7, 0), unit: '℃', datum: '瞬时值', samplingPeriodMin: 30,
     expectedCount: 2, actualArrivedCount: 0, remainingCount: 2, status: 'partial', plannedStopPeriods: [],
-    backfillSources: [{ id: 'FILE-YP-AT-20261130.csv', name: '洋浦气象气温回填 20261130.csv', rows: 48, authorized: true }]
+    backfillSources: [
+      { id: 'FILE-YP-AT-20261130.csv', name: '洋浦气象气温回填 20261130.csv', rows: 48, authorized: true, kind: 'file' },
+      { id: 'BATCH-AUTH-YP-0017', name: '授权历史批次 AUTH-YP-0017（洋浦气象 2026-11 气温回填）', rows: 48, authorized: true, kind: 'batch' }
+    ]
   },
   {
     id: 'GAP-20261130-05', alarmId: 'ALM-20261130-07', stationId: 'ST-WC-010', deviceId: 'DEV-WC-0101', channelId: 'CH-WC-0101',
     element: '含沙量', startAt: at(5, 0), endAt: at(6, 0), unit: 'kg/m³', datum: '垂线平均', samplingPeriodMin: 30,
     expectedCount: 2, actualArrivedCount: 0, remainingCount: 2, status: 'closed', plannedStopPeriods: [],
-    backfillSources: [{ id: 'FILE-WC-SS-20261130.csv', name: '清澜港含沙量回填 20261130.csv', rows: 24, authorized: true }]
+    backfillSources: [{ id: 'FILE-WC-SS-20261130.csv', name: '清澜港含沙量回填 20261130.csv', rows: 24, authorized: true, kind: 'file' }]
   }
 ])
 
@@ -709,6 +715,16 @@ export function interpolationCheck(gap) {
   if (ch.unit !== gap.unit) return { ok: false, reason: '通道单位与缺口单位不一致，不能生成估算', detail: '单位不一致' }
   if (ch.defaultDatum !== gap.datum) return { ok: false, reason: '通道基准与缺口基准不一致，不能生成估算', detail: '基准不一致' }
   if (ch.circular) return { ok: false, reason: '该环形量尚未配置适配规则，不能启用插值', detail: '环形量未配置规则' }
+  // 跨设备 / 通道变更：变更生效时刻落在缺口区间内时，两侧边界不属于同一设备口径，禁止生成估算
+  const st = stationById(gap.stationId)
+  const changedInGap = st && Array.isArray(st.channelHistory)
+    ? st.channelHistory.some((h) => {
+      if (!h || !h.effectiveAt) return false
+      const t = new Date(String(h.effectiveAt).replace(' ', 'T') + ':00').getTime()
+      return isFinite(t) && t >= gap.startAt && t < gap.endAt
+    })
+    : false
+  if (changedInGap) return { ok: false, reason: '缺口区间内发生设备或通道变更，不能生成估算', detail: '跨设备变更' }
   const maxGap = 12
   if (gap.expectedCount > maxGap) return { ok: false, reason: '缺口长度超出插值规则允许的最大范围（' + maxGap + ' 个应采点），不能生成估算', detail: '超出规则允许最大缺口' }
   return { ok: true, reason: '', prev: prev, next: next, ruleVersion: 'RULE-INT-1.0', maxGap: maxGap, detail: '前后边界实测点齐备，可生成候选估算' }
@@ -737,8 +753,10 @@ export function buildManualRows(gap, drafts) {
   }))
 }
 
-export function buildBackfillRows(gap) {
+export function buildBackfillRows(gap, sourceId) {
   const ch = channelById(gap.channelId)
+  const src = (gap.backfillSources || []).find((s) => s.id === sourceId) || (gap.backfillSources || [])[0] || {}
+  const srcLabel = src.kind === 'batch' ? '授权历史批次 ' + src.id : 'FILE ' + (src.id || 'UNKNOWN')
   const rows = []
   const step = gap.samplingPeriodMin * MIN
   let i = 0
@@ -747,8 +765,8 @@ export function buildBackfillRows(gap) {
     const v = Number((1.8 + 0.06 * i).toFixed(2))
     const row = cand(nextId('C'), 'draft', t, v, cur ? cur.adoptedValue : null, v, 'backfill', {
       channelId: gap.channelId,
-      sourceEvidence: 'FILE 第 ' + (37 + i) + ' 行（原时标 ' + fmtTime(t) + '，单位 ' + ch.unit + '）',
-      sourceFileId: (gap.backfillSources[0] || {}).id || 'FILE-UNKNOWN', sourceRowNo: 37 + i
+      sourceEvidence: srcLabel + ' 第 ' + (37 + i) + ' 行（原时标 ' + fmtTime(t) + '，单位 ' + ch.unit + '）',
+      sourceFileId: src.id || 'FILE-UNKNOWN', sourceRowNo: 37 + i
     })
     if (cur && cur.adoptedValue !== null && cur.adoptedValue !== undefined && Math.abs(cur.adoptedValue - v) > 0.0001) {
       row.checkStatus = 'conflict'
