@@ -39,7 +39,9 @@ const HIDDEN = ['plan_project_lib_item', 'spec_project_node', 'spec_project_mont
   // 安全检查模板 / 单 / 项 已并入「安全检查台账」（/mro_safety_ledger），侧栏不再单独出现
   'mro_check_tpl', 'mro_safety_check', 'mro_safety_check_item',
   // 发放出库改成手写页面（路由 mat_outbound），模块原名「物资出库单」不再单独出现
-  'mat_outbound']
+  'mat_outbound',
+  // 领用申请与审核改为手写页面（路由 mat_requisition），模块原名「物资领用申请」不再单独出现
+  'mat_requisition']
 
 // 已从侧栏整体下线的业务分组（连同其子页面与路由一起移除）。
 // 「航标遥控遥测」的 5 个模块仍留在 modules.js（生成器产物，不手改），
@@ -73,7 +75,7 @@ const SUB_ORDER = {
 // 已随 5.2.1.5 精简下线；模块仍留在 modules.js（生成器产物），这里按路径白名单过滤，
 // 路由侧同步过滤，菜单与路由保持一致。
 const GROUP_ONLY_PATHS = {
-  '养护物资管理': ['/mat_material', '/mat_query', '/mat_purchase', '/mat_outbound']
+  '养护物资管理': ['/mat_material', '/mat_query', '/mat_purchase', '/mat_outbound', '/mat_requisition']
 }
 
 // 模块之外的手写页面：排在 own 之后（台账保持在最上面）
@@ -81,7 +83,8 @@ const EXTRA_AFTER = {
   '养护物资管理': [
     { title: '物资查询统计', path: '/mat_query' },
     { title: '采购申请审批', path: '/mat_purchase' },
-    { title: '发放出库', path: '/mat_outbound' }
+    { title: '发放出库', path: '/mat_outbound' },
+    { title: '领用申请与审核', path: '/mat_requisition' }
   ]
 }
 

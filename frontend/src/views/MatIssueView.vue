@@ -767,11 +767,13 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as M from '../mock/mat-issue'
 
 const { TAB_TITLE, TAB_HINT, DIFF_OPTIONS, num, money } = M
 
+const route = useRoute()
 const loading = ref(false)
 const dataError = ref('')
 const tab = ref('pending')
@@ -1225,7 +1227,20 @@ function doSign() {
   }
 }
 
-onMounted(reload)
+onMounted(async () => {
+  await reload()
+  const q = route.query || {}
+  if (q.req) {
+    tab.value = 'pending'
+    f.reqNo = String(q.req)
+    await reload()
+  } else if (q.outbound) {
+    tab.value = 'issued'
+    f.reqNo = String(q.outbound)
+    await reload()
+    openVoucher(String(q.outbound))
+  }
+})
 </script>
 
 <style scoped>

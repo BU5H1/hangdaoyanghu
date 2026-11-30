@@ -72,6 +72,7 @@ function emptyAuthored() {
     timeline: {},
     outboundOver: {},
     rets: {},
+    reqs: [],
     seq: 0
   }
 }
@@ -166,11 +167,40 @@ export async function ensureLoaded(force) {
     } catch (e) {
       /* 台账侧不可用时库存按空处理，页面会提示没有可用批次 */
     }
+    applyAuthoredReqs()
     state.loaded = true
     state.loading = null
     return state
   })()
   return state.loading
+}
+
+/* ------------------------------------------------- 领用页核准后登记的单据 */
+
+/** 领用页核准时登记过来的本机单据：单头按 reqNo 覆盖种子，明细整组替换 */
+function applyAuthoredReqs() {
+  ;(state.authored.reqs || []).forEach((snap) => {
+    if (!snap || !snap.head || !snap.head.reqNo) return
+    const head = Object.assign({}, snap.head)
+    const idx = state.reqs.findIndex((r) => r.reqNo === head.reqNo)
+    if (idx >= 0) state.reqs[idx] = Object.assign({}, state.reqs[idx], head)
+    else state.reqs.unshift(head)
+    const lines = (snap.lines || []).map((l) => Object.assign({}, l, { reqNo: head.reqNo }))
+    if (lines.length) state.reqItems = state.reqItems.filter((i) => i.reqNo !== head.reqNo).concat(lines)
+    if (!state.authored.reqStatus[head.reqNo]) state.authored.reqStatus[head.reqNo] = head.status
+  })
+}
+
+/** 领用核准后调用：登记进待发放池（按 reqNo 幂等覆盖） */
+export function registerRequisition(snap) {
+  const head = snap && snap.head
+  if (!head || !head.reqNo) return null
+  state.authored.reqs = (state.authored.reqs || []).filter((s) => s.head && s.head.reqNo !== head.reqNo)
+  state.authored.reqs.push({ head: Object.assign({}, head), lines: (snap.lines || []).map((l) => Object.assign({}, l)) })
+  if (!state.authored.reqStatus[head.reqNo]) state.authored.reqStatus[head.reqNo] = head.status
+  applyAuthoredReqs()
+  writeStore()
+  return head.reqNo
 }
 
 /* --------------------------------------------------------------- 基础查询 */
