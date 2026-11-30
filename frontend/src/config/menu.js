@@ -75,7 +75,7 @@ const SUB_ORDER = {
 // 已随 5.2.1.5 精简下线；模块仍留在 modules.js（生成器产物），这里按路径白名单过滤，
 // 路由侧同步过滤，菜单与路由保持一致。
 const GROUP_ONLY_PATHS = {
-  '养护物资管理': ['/mat_material', '/mat_query', '/mat_purchase', '/mat_outbound', '/mat_requisition']
+  '养护物资管理': ['/mat_material', '/mat_query', '/mat_purchase', '/mat_outbound', '/mat_requisition', '/mat_forecast']
 }
 
 // 模块之外的手写页面：排在 own 之后（台账保持在最上面）
@@ -84,7 +84,8 @@ const EXTRA_AFTER = {
     { title: '物资查询统计', path: '/mat_query' },
     { title: '采购申请审批', path: '/mat_purchase' },
     { title: '发放出库', path: '/mat_outbound' },
-    { title: '领用申请与审核', path: '/mat_requisition' }
+    { title: '领用申请与审核', path: '/mat_requisition' },
+    { title: '物资需求预测', path: '/mat_forecast' }
   ]
 }
 

@@ -701,4 +701,17 @@ export function diffOf(applyNo) {
   })
 }
 
+/** 期内到货：已批准 / 执行中 / 部分到货申请的待到货量，按物资汇总（物资需求预测的「可用在途」） */
+export function onwayByMaterial() {
+  const out = {}
+  applyRows().forEach((a) => {
+    if (['已批准', '采购执行中', '部分到货'].indexOf(a.status) < 0) return
+    ;(a.items || []).forEach((it) => {
+      const qty = Math.max(0, num(approvedQtyOf(it)) - num(it.arriveQty))
+      if (qty > 0) out[it.materialCode] = r2((out[it.materialCode] || 0) + qty)
+    })
+  })
+  return out
+}
+
 export const _state = state

@@ -8,7 +8,7 @@ const SHIP_GROUP_KEYS = ['biz_vessel', 'shp_realtime_status', 'shp_track',
 // 已在侧栏下线的分组：模块仍留在 modules.js（生成器产物），这里按分组名跳过路由。
 const REMOVED_GROUPS = ['航标遥控遥测']
 // 用定制页面替换通用 ListView 的模块；路由在下方手写。
-const CUSTOM_KEYS = ['mro_hazard_kb', 'mro_safety_ledger', 'mro_dredge_efficiency', 'mat_material', 'mat_outbound', 'mat_requisition']
+const CUSTOM_KEYS = ['mro_hazard_kb', 'mro_safety_ledger', 'mro_dredge_efficiency', 'mat_material', 'mat_outbound', 'mat_requisition', 'mat_forecast']
 
 // 「养护物资管理」精简为单一台账页：其余模块页（分类/批次/实例/库存/流水/入库/采购/领用/出库/
 // 核销/盘点/预测/异常/成本/预警）随 5.2.1.5 下线，路由与侧栏同步过滤（modules.js 不手改）。
@@ -155,6 +155,12 @@ const routes = [
         name: 'matRequire',
         component: () => import('../views/MatRequisitionView.vue'),
         meta: { title: '领用申请与审核', group: '养护物资管理', ownCrumb: true }
+      },
+      {
+        path: 'mat_forecast',
+        name: 'matForecast',
+        component: () => import('../views/MatForecastView.vue'),
+        meta: { title: '物资需求预测', group: '养护物资管理', ownCrumb: true }
       },
       {
         path: 'terminal-devices',
