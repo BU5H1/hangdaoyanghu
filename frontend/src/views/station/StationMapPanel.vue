@@ -186,7 +186,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { RefreshLeft, Search } from '@element-plus/icons-vue'
 import SurveyMap from '../../components/SurveyMap.vue'
 import {
-  DICTS, NOW, SAMPLE_TAG, STATIONS, can, dictLabel, dictTone, fmtDur, fmtTime, num, stationById,
+  DICTS, NOW, SAMPLE_TAG, STATIONS, can, dictDesc, dictLabel, dictTone, fmtDur, fmtTime, num, stationById,
   stationAlarmTone, stationSummary, tagType, TONE
 } from '../../mock/station-ops'
 
