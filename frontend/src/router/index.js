@@ -122,6 +122,42 @@ const routes = [
         component: () => import('../views/TechStatusEvalView.vue'),
         meta: { moduleKey: 'mro_tech_status_eval', title: '船舶技术状态评估', group: '船舶智能机务管理', ownCrumb: true }
       },
+      {
+        path: 'station-manage',
+        name: 'stationManage',
+        component: () => import('../views/StationManageView.vue'),
+        meta: { title: '监测站点管理', group: '监测站点管理', ownCrumb: true }
+      },
+      {
+        path: 'station-gap',
+        name: 'stationGap',
+        component: () => import('../views/StationGapWorkbenchView.vue'),
+        meta: { title: '监测数据断线补录', group: '监测站点管理', ownCrumb: true }
+      },
+      {
+        path: 'station-video/:stationId',
+        name: 'stationVideo',
+        component: () => import('../views/StationVideoView.vue'),
+        meta: { title: '录像回放', group: '监测站点管理', ownCrumb: true }
+      },
+      {
+        path: 'station-repair/:gapId',
+        name: 'stationRepair',
+        component: () => import('../views/StationRepairView.vue'),
+        meta: { title: '修复工作区', group: '监测站点管理', ownCrumb: true }
+      },
+      {
+        path: 'station-repair-result/:batchId',
+        name: 'stationRepairResult',
+        component: () => import('../views/StationRepairResultView.vue'),
+        meta: { title: '修复结果', group: '监测站点管理', ownCrumb: true }
+      },
+      {
+        path: 'station-quality-report',
+        name: 'stationQualityReport',
+        component: () => import('../views/StationQualityReportView.vue'),
+        meta: { title: '质量报告', group: '监测站点管理', ownCrumb: true }
+      },
       { path: 'mat-overview', name: 'matOverview', component: () => import('../views/MatOverviewView.vue'), meta: { title: '物资总览', group: '养护物资管理' } },
       {
         path: 'terminal-devices',
