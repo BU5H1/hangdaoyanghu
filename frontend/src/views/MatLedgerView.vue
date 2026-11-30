@@ -274,7 +274,7 @@
           <div class="doc-block">
             <div class="doc-sub">入库单</div>
             <div v-for="ib in detailInbounds.slice(0, 5)" :key="ib.inboundNo" class="doc-row">
-              <el-link type="primary" :underline="false" @click="goRoute('/mat_inbound', ib.inboundNo)">
+              <el-link type="primary" :underline="false" @click="openDoc('inbound', ib)">
                 {{ ib.inboundNo }}
               </el-link>
               <span class="muted">{{ ib.inboundAt }}</span>
@@ -286,7 +286,7 @@
           <div class="doc-block">
             <div class="doc-sub">采购申请</div>
             <div v-for="p in detailPurchases" :key="p.applyNo" class="doc-row">
-              <el-link type="primary" :underline="false" @click="goRoute('/mat_purchase_apply', p.applyNo)">
+              <el-link type="primary" :underline="false" @click="openDoc('purchase', p)">
                 {{ p.applyNo }}
               </el-link>
               <span class="muted">{{ p.applyDate }}</span>
@@ -298,7 +298,7 @@
           <div class="doc-block">
             <div class="doc-sub">领用单</div>
             <div v-for="r in detailReqs" :key="r.reqNo" class="doc-row">
-              <el-link type="primary" :underline="false" @click="goRoute('/mat_requisition', r.reqNo)">
+              <el-link type="primary" :underline="false" @click="openDoc('requisition', r)">
                 {{ r.reqNo }}
               </el-link>
               <span>申请 {{ r.applyQty }} · 核准 {{ r.approvedQty || 0 }} · 实发 {{ r.issuedQty || 0 }}</span>
@@ -783,6 +783,36 @@
       </template>
     </el-dialog>
 
+    <!-- 单据详情（原独立模块页已下线，改为台账内查看） -->
+    <el-dialog v-model="docDlg.visible" :title="docDlg.title" width="720px">
+      <el-descriptions :column="3" size="small" border>
+        <el-descriptions-item v-for="h in docDlg.head" :key="h[0]" :label="h[0]">{{ h[1] == null || h[1] === '' ? '—' : h[1] }}</el-descriptions-item>
+      </el-descriptions>
+      <el-table v-if="docDlg.lines.length" :data="docDlg.lines" size="small" border class="doc-lines">
+        <el-table-column label="编码" width="110">
+          <template #default="{ row }"><span class="mono-code">{{ row[0] }}</span></template>
+        </el-table-column>
+        <el-table-column label="名称" min-width="150">
+          <template #default="{ row }">{{ row[1] }}</template>
+        </el-table-column>
+        <el-table-column label="规格" min-width="120">
+          <template #default="{ row }">{{ row[2] }}</template>
+        </el-table-column>
+        <el-table-column label="申请数量" width="100" align="right">
+          <template #default="{ row }">{{ row[3] }}</template>
+        </el-table-column>
+        <el-table-column label="到货数量" width="100" align="right">
+          <template #default="{ row }">{{ row[4] }}</template>
+        </el-table-column>
+        <el-table-column label="金额" width="110" align="right">
+          <template #default="{ row }">{{ row[5] }}</template>
+        </el-table-column>
+      </el-table>
+      <template #footer>
+        <el-button @click="docDlg.visible = false">关闭</el-button>
+      </template>
+    </el-dialog>
+
     <!-- 批次来源流水 -->
     <el-dialog v-model="flowDlg.visible" title="批次来源流水" width="760px">
       <div class="flow-head">
@@ -815,13 +845,12 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, Upload, UploadFilled, Refresh, MoreFilled, DocumentChecked } from '@element-plus/icons-vue'
 import * as M from '../mock/mat-ledger'
 
 const money = M.money
-const router = useRouter()
+const num = M.num
 
 const loading = ref(false)
 const dataError = ref('')
@@ -981,8 +1010,44 @@ function openDetail(row) {
   drawer.value = true
 }
 
-function goRoute(path, no) {
-  router.push({ path, query: no ? { no } : {} })
+/* ----------------------------------------------------------- 单据弹窗
+ * 采购申请 / 入库单 / 领用单的独立模块页已随「养护物资管理」精简下线，
+ * 单据号仍要可追溯，改为在台账详情内弹窗查看表头与明细。 */
+const docDlg = reactive({ visible: false, kind: 'inbound', title: '', head: [], lines: [] })
+
+const DOC_TITLES = { inbound: '入库单', purchase: '采购申请单', requisition: '领用申请单' }
+
+function openDoc(kind, item) {
+  docDlg.kind = kind
+  docDlg.title = DOC_TITLES[kind] + ' ' + (item.inboundNo || item.applyNo || item.reqNo || '')
+  if (kind === 'inbound') {
+    docDlg.head = [
+      ['入库单号', item.inboundNo], ['入库时间', item.inboundAt], ['入库类型', item.inboundType || '采购入库'],
+      ['仓库', item.warehouse], ['库位', item.location || '—'], ['供应商', item.supplier || '—'],
+      ['数量', num(item.qty) + (item.unit || '')], ['单价', money(item.unitPrice)], ['金额', money(item.amount)],
+      ['批次', item.batchNo || '—'], ['有效期至', item.expiryDate || '—'], ['状态', item.status]
+    ]
+    docDlg.lines = []
+  } else if (kind === 'purchase') {
+    const lines = M.purchaseLines(item.applyNo)
+    docDlg.head = [
+      ['申请单号', item.applyNo], ['申请单位', item.applyOrg], ['申请人', item.applicant],
+      ['申请日期', item.applyDate], ['期望到货', item.expectDate || '—'],
+      ['申请件数', (item.itemCount != null ? item.itemCount : lines.length) + ' 项'],
+      ['申请金额', money(item.totalAmount)], ['核准金额', money(item.approvedAmount)], ['状态', item.statusText || item.status]
+    ]
+    docDlg.lines = lines.map((l) => [l.materialCode, l.materialName, l.specModel || '—',
+      num(l.applyQty) + (l.unit || ''), num(l.arriveQty) + (l.unit || ''), money(l.amount)])
+  } else {
+    docDlg.head = [
+      ['领用单号', item.reqNo], ['申请单位', item.reqOrg || '—'], ['申请人', item.applicant || '—'],
+      ['申请日期', item.applyDate || '—'], ['用途', item.purpose || '—'],
+      ['申请', num(item.applyQty)], ['核准', num(item.approvedQty)], ['实发', num(item.issuedQty)],
+      ['状态', item.statusText || item.status]
+    ]
+    docDlg.lines = []
+  }
+  docDlg.visible = true
 }
 
 /* ----------------------------------------------------------- 批次流水 */
@@ -1482,6 +1547,7 @@ async function resetDemo() {
 .pager { display: flex; justify-content: flex-end; padding: 10px 0 4px; }
 
 .drawer-head { display: flex; align-items: center; gap: 8px; }
+.doc-lines { margin-top: 12px; }
 .alert-box.idle { background: #f4f5f7; border-color: #dcdfe6; color: #606266; }
 .alert-box.idle .alert-main { color: #303133; }
 .drawer-title { font-size: 15px; font-weight: 700; color: var(--brand-deep); }

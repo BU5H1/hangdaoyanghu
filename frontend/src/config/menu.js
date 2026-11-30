@@ -23,7 +23,6 @@ const EXTRA = {
     { title: '机务总览', path: '/mro-overview' },
     { title: '安全检查台账', path: '/mro_safety_ledger' }
   ],
-  '养护物资管理': [{ title: '物资总览', path: '/mat-overview' }],
   '统计分析': [{ title: '养护统计报表', path: '/report' }],
   '养护专题图': [
     { title: '养护尺度专题图', path: '/thematic/scale' },
@@ -61,22 +60,18 @@ const SUB_ORDER = {
     '/mro_maint_item', '/mro_maint_plan', '/mro_spare_part_forecast',
     '/mro_tech_status_eval', '/mro_energy', '/mro_energy_benchmark', '/mro_repair_forecast'
   ],
-  // 养护物资管理：取消「台账与库存 / 采购与领用 / 出库核销与盘点 / 预测、异常与成本」
-  // 四个折叠子分组，全部平铺；物资器材台账排第一，物资总览其后。
-  '养护物资管理': [
-    '/mat_material', '/mat-overview', '/mat_category', '/mat_batch', '/mat_instance',
-    '/mat_stock', '/mat_stock_flow', '/mat_inbound',
-    '/mat_purchase_apply', '/mat_purchase_apply_item', '/mat_requisition',
-    '/mat_requisition_item', '/mat_requisition_audit',
-    '/mat_outbound', '/mat_consume_writeoff',
-    '/mat_inventory_check', '/mat_inventory_check_item',
-    '/mat_demand_forecast', '/mat_abnormal_usage', '/mat_cost_stat', '/mat_alert'
-  ],
   '基础数据管理': [
     '/biz_channel', '/biz_anchorage',
     '/biz_regulation', '/biz_service_area', '/biz_lock_area',
     '/biz_signal', '/biz_maintain_record'
   ]
+}
+
+// 整组只保留一个页面：其余子页面（分类/批次/库存/采购/领用/出库/核销/盘点/预测/异常/成本/预警）
+// 已随 5.2.1.5 精简下线；模块仍留在 modules.js（生成器产物），这里按路径白名单过滤，
+// 路由侧同步过滤，菜单与路由保持一致。
+const GROUP_ONLY_PATHS = {
+  '养护物资管理': ['/mat_material']
 }
 
 const NEST = {
@@ -151,11 +146,15 @@ const SHIP_KEYS = SHIP_CHILDREN.map((c) => c.path.slice(1))
 const baseGroups = groups
   .filter((group) => group !== BEACON_GROUP && REMOVED_GROUPS.indexOf(group) < 0)
   .map((group) => {
+    const only = GROUP_ONLY_PATHS[group]
+    const allow = (path) => !only || only.indexOf(path) >= 0
     const own = modules
       // biz_beacon 已迁入航标管理，基础数据管理里不再重复出现
       .filter((m) => m.group === group && HIDDEN.indexOf(m.key) < 0 && m.key !== 'biz_beacon' && SHIP_KEYS.indexOf(m.key) < 0)
       .map((m) => ({ title: TITLE_OVERRIDE[m.key] || m.cn, path: '/' + m.key, key: m.key }))
-    const children = nestChildren(group, sortChildren(group, (EXTRA[group] || []).concat(own)))
+      .filter((c) => allow(c.path))
+    const extras = (EXTRA[group] || []).filter((c) => allow(c.path))
+    const children = nestChildren(group, sortChildren(group, extras.concat(own)))
     return { title: group, icon: GROUP_ICONS[group] || 'Menu', children }
   })
   .filter((g) => g.children.length)

@@ -10,8 +10,15 @@ const REMOVED_GROUPS = ['航标遥控遥测']
 // 用定制页面替换通用 ListView 的模块；路由在下方手写。
 const CUSTOM_KEYS = ['mro_hazard_kb', 'mro_safety_ledger', 'mro_dredge_efficiency', 'mat_material']
 
+// 「养护物资管理」精简为单一台账页：其余模块页（分类/批次/实例/库存/流水/入库/采购/领用/出库/
+// 核销/盘点/预测/异常/成本/预警）随 5.2.1.5 下线，路由与侧栏同步过滤（modules.js 不手改）。
+const MAT_HIDDEN_KEYS = ['mat_category', 'mat_batch', 'mat_instance', 'mat_stock', 'mat_stock_flow',
+  'mat_inbound', 'mat_purchase_apply', 'mat_purchase_apply_item', 'mat_requisition', 'mat_requisition_item',
+  'mat_requisition_audit', 'mat_outbound', 'mat_consume_writeoff', 'mat_inventory_check',
+  'mat_inventory_check_item', 'mat_demand_forecast', 'mat_abnormal_usage', 'mat_cost_stat', 'mat_alert']
+
 const moduleRoutes = modules
-  .filter((m) => REMOVED_GROUPS.indexOf(m.group) < 0 && CUSTOM_KEYS.indexOf(m.key) < 0)
+  .filter((m) => REMOVED_GROUPS.indexOf(m.group) < 0 && CUSTOM_KEYS.indexOf(m.key) < 0 && MAT_HIDDEN_KEYS.indexOf(m.key) < 0)
   .filter((m) => ['plan_project_lib_item', 'spec_project_node', 'spec_project_month', 'routine_month',
     'patrol_record', 'patrol_track', 'scale_plan_detail', 'em_spare_record'].indexOf(m.key) < 0)
   .map((m) => ({
@@ -37,6 +44,9 @@ const moduleRoutes = modules
       ? { moduleKey: m.key, title: '航标信息', group: '航标管理' }
       : { moduleKey: m.key, title: m.cn, group: SHIP_GROUP_KEYS.indexOf(m.key) >= 0 ? '工作船舶管理' : m.group }
   }))
+
+// 已下线的物资模块地址统一回落到台账页（旧书签/外部链接不至于落到航标一张图）。
+const MAT_REDIRECTS = MAT_HIDDEN_KEYS.concat(['mat-overview']).map((k) => ({ path: '/' + k, redirect: '/mat_material' }))
 
 const routes = [
   { path: '/login', name: 'login', component: () => import('../views/LoginView.vue') },
@@ -122,7 +132,6 @@ const routes = [
         component: () => import('../views/MatLedgerView.vue'),
         meta: { moduleKey: 'mat_material', title: '物资器材台账', group: '养护物资管理', ownCrumb: true }
       },
-      { path: 'mat-overview', name: 'matOverview', component: () => import('../views/MatOverviewView.vue'), meta: { title: '物资总览', group: '养护物资管理' } },
       {
         path: 'terminal-devices',
         name: 'terminalDevices',
@@ -210,6 +219,7 @@ const routes = [
       ...moduleRoutes
     ]
   },
+  ...MAT_REDIRECTS,
   { path: '/:pathMatch(.*)*', redirect: '/onemap' }
 ]
 
