@@ -15,6 +15,7 @@ const GROUP_ICONS = {
   '应急抢通': 'FirstAidKit',
   '养护知识库': 'Reading',
   '统计分析': 'TrendCharts',
+  '监测站点管理': 'Monitor',
   '系统': 'Setting'
 }
 
@@ -173,6 +174,20 @@ baseGroups.splice(beaconAnchor < 0 ? 1 : beaconAnchor + 2, 0, {
   title: SHIP_GROUP,
   icon: GROUP_ICONS[SHIP_GROUP] || 'Menu',
   children: SHIP_CHILDREN
+})
+
+// 监测站点管理：5.2.1.4 新增的一级菜单（六类监测站点的档案、地图监控、历史资料、异常告警，
+// 以及数据断线补录的缺口工作台与修复工作区）。页内二级页签由 StationManageView 承载。
+const STATION_GROUP = '监测站点管理'
+const STATION_CHILDREN = [
+  { title: '监测站点管理', path: '/station-manage' },
+  { title: '监测数据断线补录', path: '/station-gap' }
+]
+const stationAnchor = baseGroups.findIndex((g) => g.title === '航道养护尺度管理')
+baseGroups.splice(stationAnchor < 0 ? baseGroups.length : stationAnchor + 1, 0, {
+  title: STATION_GROUP,
+  icon: GROUP_ICONS[STATION_GROUP] || 'Monitor',
+  children: STATION_CHILDREN
 })
 
 export const menuGroups = baseGroups
