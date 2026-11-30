@@ -594,6 +594,96 @@ function recordStockOverride(row) {
   else state.authored.stocks.push(Object.assign({}, row))
 }
 
+/**
+ * 发放出库扣减：按批次扣库存行、同步批次结余，并写一条出库流水。
+ * 发放出库页调用它落账，台账页刷新后看到的是同一笔扣减（共用 yh_mat_ledger_v1 本机覆盖），
+ * 避免「出库登记了、台账数量没动」的两套口径。
+ */
+export function issueStock(payload) {
+  const p = payload || {}
+  const code = String(p.materialCode || '')
+  const m = state.materials.find((x) => x.materialCode === code)
+  if (!m) return { ok: false, error: '物资未建档：' + code }
+  if (m.status === '停用') return { ok: false, error: m.materialName + ' 已停用，不能发放' }
+  const qty = r2(p.qty)
+  if (!(qty > 0)) return { ok: false, error: m.materialName + ' 实发数必须大于 0' }
+  const stock = state.stocks.find((s) => s.materialCode === code && s.warehouse === p.warehouse &&
+    s.batchNo === p.batchNo && (!p.location || s.location === p.location))
+  if (!stock) {
+    return { ok: false, error: m.materialName + ' 在 ' + (p.warehouse || '') + ' 没有批次 ' + (p.batchNo || '') + ' 的库存行', available: 0 }
+  }
+  const before = num(stock.qtyOnHand)
+  const available = num(stock.qtyAvailable)
+  if (qty > available) {
+    return { ok: false, error: m.materialName + ' 批次 ' + p.batchNo + ' 可用量只剩 ' + r2(available), available: r2(available) }
+  }
+  const row = upsertStock(code, m.materialName, p.warehouse, stock.location, p.batchNo, -qty, stock.bookPrice)
+  row.lastOutAt = nowStamp()
+  recordStockOverride(row)
+  const batch = state.batches.find((b) => b.batchNo === p.batchNo)
+  if (batch) {
+    batch.qtyLeft = r2(num(batch.qtyLeft) - qty)
+    recordBatchOverride(batch)
+  }
+  const flow = addFlow({
+    materialCode: code,
+    materialName: m.materialName,
+    batchNo: p.batchNo,
+    changeType: '出库',
+    changeQty: -qty,
+    qtyBefore: r2(before),
+    qtyAfter: r2(row.qtyOnHand),
+    billNo: p.billNo || '',
+    warehouse: p.warehouse,
+    remark: p.remark || '按已批准领用单发放'
+  })
+  audit(code, '出库', (p.billNo ? p.billNo + ' ' : '') + '发放 ' + qty + (m.unit || '') +
+    '（批次 ' + (p.batchNo || '—') + '，' + (p.warehouse || '') + '）')
+  save()
+  return { ok: true, flow, stock: row, location: row.location, batchNo: p.batchNo }
+}
+
+/**
+ * 差异退回回补：签收时核实实物退回，库存与批次同步回补并写一条正向「退库」流水，
+ * 与发放时的出库流水互为反向，凭证原数量不改。
+ */
+export function returnStock(payload) {
+  const p = payload || {}
+  const code = String(p.materialCode || '')
+  const m = state.materials.find((x) => x.materialCode === code)
+  if (!m) return { ok: false, error: '物资未建档：' + code }
+  const qty = r2(p.qty)
+  if (!(qty > 0)) return { ok: false, error: '退回数量必须大于 0' }
+  if (!p.warehouse) return { ok: false, error: '退回缺少仓库' }
+  const existed = state.stocks.find((s) => s.materialCode === code && s.warehouse === p.warehouse && s.batchNo === p.batchNo)
+  const before = existed ? num(existed.qtyOnHand) : 0
+  const location = p.location || (existed && existed.location) || m.location || ''
+  const row = upsertStock(code, m.materialName, p.warehouse, location, p.batchNo, qty,
+    existed ? existed.bookPrice : (m.bookPrice || m.refPrice))
+  row.lastInAt = nowStamp()
+  recordStockOverride(row)
+  const batch = state.batches.find((b) => b.batchNo === p.batchNo)
+  if (batch) {
+    batch.qtyLeft = r2(num(batch.qtyLeft) + qty)
+    recordBatchOverride(batch)
+  }
+  const flow = addFlow({
+    materialCode: code,
+    materialName: m.materialName,
+    batchNo: p.batchNo,
+    changeType: '退库',
+    changeQty: qty,
+    qtyBefore: r2(before),
+    qtyAfter: r2(row.qtyOnHand),
+    billNo: p.billNo || '',
+    warehouse: p.warehouse,
+    remark: p.remark || '签收差异退回'
+  })
+  audit(code, '退库', (p.billNo ? p.billNo + ' ' : '') + '退回 ' + qty + (m.unit || '') + '（批次 ' + (p.batchNo || '—') + '）')
+  save()
+  return { ok: true, flow, stock: row }
+}
+
 function addFlow(payload) {
   const last = state.flows.find((f) => f.materialCode === payload.materialCode)
   const before = last ? num(last.qtyAfter) : 0
