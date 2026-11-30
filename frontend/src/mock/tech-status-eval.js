@@ -1073,7 +1073,11 @@ export function getShip(id) {
 export function listEvals(shipId) {
   const data = load()
   const list = (data.ships[shipId] && data.ships[shipId].evals) || []
-  return list.slice().sort((a, b) => (a.at < b.at ? 1 : -1))
+  // 同一分钟内可能连续生成多份评估：时间戳相同时按版本号倒序，保证「最新」稳定
+  return list.slice().sort((a, b) => {
+    if (a.at !== b.at) return a.at < b.at ? 1 : -1
+    return (b.versionNo || 0) - (a.versionNo || 0)
+  })
 }
 
 export function getEval(evalId) {
@@ -1168,7 +1172,12 @@ export function evidenceRows(shipId, deviceId) {
       // 旧设备只保留更换日之前的点
       const usable = rep && segmentKey === 'old' ? m.series.filter((p) => p.t <= rep.old.ownedTo).slice(-12) : m.series
       const lastUsable = rep && segmentKey === 'old' ? (usable.length ? usable[usable.length - 1] : null) : last
-      const judgement = m.series.length && lastUsable ? judgeMetric(m, [lastUsable]) : { key: 'missing', label: '数据不足' }
+      // 证据不足的设备：即使台账里有单点值，也不做阈值判定，避免「等级证据不足、证据表却超限」
+      const judgement = detail.missing
+        ? { key: 'missing', label: '证据不足' }
+        : m.series.length && lastUsable
+          ? judgeMetric(m, [lastUsable])
+          : { key: 'missing', label: '数据不足' }
       const cond = m.group === 'main' || m.group === 'aux' ? '负荷 75%' : m.group === 'hull' ? '压载 / 检查' : '航行'
       const sourceMap = { main: '机务监测系统', aux: '机务监测系统', nav: '航行数据平台', aid: '现场检查', hull: '船体检查台账' }
       rows.push({
@@ -1189,7 +1198,13 @@ export function evidenceRows(shipId, deviceId) {
         appliesTo: m.appliesTo,
         thresholdText: m.thresholdText,
         judgement,
-        remark: judgement.key === 'over' ? '连续 3 点超限，已复核' : judgement.key === 'missing' ? '无有效记录' : '阈值内'
+        remark: detail.missing
+          ? '缺少测点级记录，仅列示台账值，不参与判定与计分'
+          : judgement.key === 'over'
+            ? '连续 3 点超限，已复核'
+            : judgement.key === 'missing'
+              ? '无有效记录'
+              : '阈值内'
       })
     })
   }

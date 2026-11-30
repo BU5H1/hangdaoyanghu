@@ -53,7 +53,7 @@
 
     <div class="panel history-banner" v-if="viewingHistory">
       <el-icon><Clock /></el-icon>
-      <span>正在查看历史版本 {{ currentEval.evalNo }}（{{ currentEval.periodLabel }}，{{ currentEval.at }}），最新评估为 {{ evals[0].evalNo }}。</span>
+      <span>正在查看历史版本 {{ currentEval.evalNo }} · V{{ currentEval.versionNo }}（{{ currentEval.periodLabel }}，{{ currentEval.at }}），最新评估为 {{ evals[0].evalNo }} · V{{ evals[0].versionNo }}。</span>
       <el-button link type="primary" @click="backToLatest">返回最新评估</el-button>
     </div>
 
@@ -119,7 +119,11 @@
                 <span class="tn-dot" :style="{ background: gradeMeta(d.grade).color }"></span>
                 <span class="tn-name">{{ d.name }}</span>
                 <span class="tn-replaced" v-if="d.replaced">更换</span>
-                <span class="tn-score" v-if="d.score !== null">{{ d.score }}</span>
+                <span class="tn-grade tn-grade-none" v-if="d.score === null">证据不足</span>
+                <template v-else>
+                  <span class="tn-grade" :style="{ color: gradeMeta(d.grade).color }">{{ gradeMeta(d.grade).label }}</span>
+                  <span class="tn-score">{{ d.score }}</span>
+                </template>
                 <el-icon class="tn-archive" title="设备档案" @click.stop="openArchive(d.id)"><FolderOpened /></el-icon>
               </div>
             </div>
@@ -232,6 +236,7 @@
               <span><i class="line-threshold"></i>规则阈值</span>
               <span><i class="dot-fault"></i>故障</span>
               <span><i class="dot-repair"></i>检修</span>
+              <span><i class="dot-maint"></i>保养</span>
               <span><i class="dot-check"></i>检查</span>
               <span class="rule-text" v-if="selectedMetric">{{ selectedMetric.ruleNo }} · {{ selectedMetric.appliesTo }} · 阈值 {{ selectedMetric.thresholdText }}</span>
             </div>
@@ -429,12 +434,13 @@
             <div class="empty-line" v-if="!advices.length">暂无维修建议</div>
           </section>
 
-          <section class="rp-sec span2" v-if="missingList.length">
+          <section class="rp-sec span2">
             <h4>缺测项</h4>
             <div class="missing-inline" v-for="m in missingList" :key="m.deviceId">
               <span class="mi-name">{{ m.name }}</span>
               <span class="muted">{{ m.fields.join('、') }} · {{ m.period }}</span>
             </div>
+            <div class="empty-line" v-if="!missingList.length">本次评估无缺测项，全部设备均有有效证据</div>
           </section>
 
           <section class="rp-sec span2">
@@ -841,10 +847,17 @@ function ensureDevice() {
   ensureMetric()
 }
 
+function defaultEvalId() {
+  // 默认展示所选船舶「最新已确认」的评估；尚无已确认版本时退回最新一条
+  const confirmed = evals.value.find((e) => e.status === 'confirmed')
+  const pick = confirmed || evals.value[0]
+  return pick ? pick.id : ''
+}
+
 function refresh() {
   refreshEvals()
   if (!evals.value.some((e) => e.id === evalId.value)) {
-    evalId.value = evals.value.length ? evals.value[0].id : ''
+    evalId.value = defaultEvalId()
   }
   if (currentEval.value) periodKey.value = currentEval.value.periodKey
   ensureDevice()
@@ -1141,34 +1154,55 @@ function renderChart() {
     })
   }
 
-  const marks = []
-  const markEvents = (list, label, color) => {
+  const EVT_ORDER = { 故障: 0, 检修: 1, 保养: 2, 检查: 3 }
+  const EVT_COLOR = { 故障: '#f56c6c', 检修: '#01b27b', 保养: '#8a99ad', 检查: '#e6a23c' }
+  const evtByDate = new Map()
+  const markEvents = (list, label) => {
     ;(list || []).forEach((r) => {
       const date = String(r.at).slice(0, 10)
       if (date < ev.start || date > ev.end) return
       const idx = nearestIndex(dates, date)
       if (idx < 0) return
-      marks.push({
-        name: label,
-        coord: [dates[idx], values[idx]],
-        value: label,
-        itemStyle: { color },
-        label: { formatter: label, position: 'top', color, fontSize: 10 }
-      })
+      const key = dates[idx]
+      const cur = evtByDate.get(key)
+      if (!cur) evtByDate.set(key, [label])
+      else if (cur.indexOf(label) < 0) cur.push(label)
     })
   }
   const rec = (detail.value && detail.value.records) || { faults: [], repairs: [], inspections: [] }
-  markEvents(rec.faults, '故障', '#f56c6c')
+  markEvents(rec.faults, '故障')
   const repairList = rec.repairs || []
-  markEvents(repairList.filter((r) => !/保养/.test(r.title || '')), '检修', '#01b27b')
-  markEvents(repairList.filter((r) => /保养/.test(r.title || '')), '保养', '#8a99ad')
-  markEvents(rec.inspections, '检查', '#e6a23c')
+  markEvents(repairList.filter((r) => !/保养/.test(r.title || '')), '检修')
+  markEvents(repairList.filter((r) => /保养/.test(r.title || '')), '保养')
+  markEvents(rec.inspections, '检查')
+  // 同一横轴点只画一个标记，标签合并（如「故障·检修」），避免同日事件互相遮挡
+  const marks = Array.from(evtByDate.entries()).map(([date, labels]) => {
+    labels.sort((a, b) => EVT_ORDER[a] - EVT_ORDER[b])
+    const text = labels.join('·')
+    const color = EVT_COLOR[labels[0]]
+    return {
+      name: text,
+      coord: [date, values[dates.indexOf(date)]],
+      value: text,
+      itemStyle: { color },
+      label: { formatter: text, position: 'top', color, fontSize: 10 }
+    }
+  })
 
   // 纵轴把阈值纳入，避免指标正常时阈值线跑到坐标区外看不见
   const nums = values.length ? values : [m.threshold.value]
   const lo = Math.min(...nums, m.threshold.value)
   const hi = Math.max(...nums, m.threshold.value)
-  const pad = (hi - lo) * 0.18 || Math.abs(hi) * 0.05 || 1
+  // nice 刻度：步长取 1/2/2.5/5×10^n，避免「0.19~0.25」被拉成 0~1、曲线贴底
+  const span = hi - lo || Math.abs(hi) * 0.1 || 1
+  const rawStep = span / 4
+  const mag = Math.pow(10, Math.floor(Math.log10(rawStep)))
+  const norm = rawStep / mag
+  const stepMult = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10
+  const step = stepMult * mag
+  const axisMin = Math.floor((lo - step * 0.4) / step) * step
+  let axisMax = Math.ceil((hi + step * 0.4) / step) * step
+  if (axisMax - axisMin < step * 2) axisMax = axisMin + step * 2
 
   chart.setOption(
     {
@@ -1188,10 +1222,15 @@ function renderChart() {
       yAxis: {
         type: 'value',
         name: m.unit,
-        min: Math.floor(lo - pad),
-        max: Math.ceil(hi + pad),
+        min: axisMin,
+        max: axisMax,
+        interval: step,
         nameTextStyle: { color: '#8a99ad', fontSize: 11 },
-        axisLabel: { color: '#8a99ad', fontSize: 11 },
+        axisLabel: {
+          color: '#8a99ad',
+          fontSize: 11,
+          formatter: (v) => String(Math.round(v * 1e6) / 1e6)
+        },
         splitLine: { lineStyle: { color: '#eef2f8' } }
       },
       series: [
@@ -1515,9 +1554,19 @@ onBeforeUnmount(() => {
 }
 .tn-name {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.tn-grade {
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.tn-grade-none {
+  color: #aab6c8;
+  font-weight: 400;
 }
 .tn-replaced {
   font-size: 10px;
@@ -1833,6 +1882,7 @@ onBeforeUnmount(() => {
 }
 .dot-fault,
 .dot-repair,
+.dot-maint,
 .dot-check {
   width: 6px !important;
   height: 6px !important;
@@ -1844,6 +1894,9 @@ onBeforeUnmount(() => {
 }
 .dot-repair {
   background: #01b27b;
+}
+.dot-maint {
+  background: #8a99ad;
 }
 .dot-check {
   background: #e6a23c;
