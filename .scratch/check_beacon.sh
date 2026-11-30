@@ -1,0 +1,3 @@
+TK=$(curl -s -X POST http://127.0.0.1:8088/api/auth/login -H "Content-Type: application/json" -d '{"username":"admin","password":"admin123"}' | sed 's/.*"token":"//; s/".*//')
+curl -s -H "Authorization: Bearer $TK" "http://127.0.0.1:8088/api/base/beacon/page?pageSize=500" > /tmp/beacons.json
+python -c "import json,collections;d=json.load(open(chr(47)+chr(116)+chr(109)+chr(112)+chr(47)+chr(98)+chr(101)+chr(97)+chr(99)+chr(111)+chr(110)+chr(115)+chr(46)+chr(106)+chr(115)+chr(111)+chr(110),encoding=chr(117)+chr(116)+chr(102)+chr(45)+chr(56)));r=d[chr(114)+chr(101)+chr(99)+chr(111)+chr(114)+chr(100)+chr(115)];print(collections.Counter(x[chr(115)+chr(116)+chr(97)+chr(116)+chr(117)+chr(115)] for x in r));print(r[0][chr(110)+chr(97)+chr(109)+chr(101)])"

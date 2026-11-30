@@ -1,0 +1,219 @@
+import { createRouter, createWebHashHistory } from 'vue-router'
+import { modules } from '../config/modules'
+import AppLayout from '../layout/AppLayout.vue'
+
+const SHIP_GROUP_KEYS = ['biz_vessel', 'shp_realtime_status', 'shp_track',
+  'shp_position_terminal', 'shp_geofence', 'shp_geofence_alarm']
+
+// 已在侧栏下线的分组：模块仍留在 modules.js（生成器产物），这里按分组名跳过路由。
+const REMOVED_GROUPS = ['航标遥控遥测']
+// 用定制页面替换通用 ListView 的模块；路由在下方手写。
+const CUSTOM_KEYS = ['mro_hazard_kb', 'mro_safety_ledger', 'mro_dredge_efficiency']
+
+const moduleRoutes = modules
+  .filter((m) => REMOVED_GROUPS.indexOf(m.group) < 0 && CUSTOM_KEYS.indexOf(m.key) < 0)
+  .filter((m) => ['plan_project_lib_item', 'spec_project_node', 'spec_project_month', 'routine_month',
+    'patrol_record', 'patrol_track', 'scale_plan_detail', 'em_spare_record'].indexOf(m.key) < 0)
+  .map((m) => ({
+    path: '/' + m.key,
+    name: m.key,
+    component:
+      m.key === 'biz_beacon'
+        ? () => import('../views/BeaconView.vue')
+        : m.key === 'biz_channel'
+          ? () => import('../views/ChannelView.vue')
+          : m.key === 'biz_vessel'
+            ? () => import('../views/VesselView.vue')
+            : m.key === 'biz_anchorage'
+              ? () => import('../views/AnchorageView.vue')
+              : m.key === 'biz_regulation'
+                ? () => import('../views/RegulationView.vue')
+                : m.key === 'biz_service_area'
+                  ? () => import('../views/ServiceAreaView.vue')
+                  : m.key === 'plan_project_lib'
+                    ? () => import('../views/ProjectLibView.vue')
+                    : m.key === 'spec_project' ? () => import('../views/SpecProjectView.vue') : () => import('../views/ListView.vue'),
+    meta: m.key === 'biz_beacon'
+      ? { moduleKey: m.key, title: '航标信息', group: '航标管理' }
+      : { moduleKey: m.key, title: m.cn, group: SHIP_GROUP_KEYS.indexOf(m.key) >= 0 ? '工作船舶管理' : m.group }
+  }))
+
+const routes = [
+  { path: '/login', name: 'login', component: () => import('../views/LoginView.vue') },
+  {
+    path: '/',
+    component: AppLayout,
+    redirect: '/onemap',
+    children: [
+      {
+        path: 'onemap',
+        name: 'onemap',
+        component: () => import('../views/OneMapView.vue'),
+        props: () => ({ mode: 'beacon' }),
+        meta: { title: '航标一张图', group: '航标管理' }
+      },
+      {
+        path: 'vessel-map',
+        name: 'vesselMap',
+        component: () => import('../views/VesselLiveFenceView.vue'),
+        meta: { title: '实时动态与围栏', group: '工作船舶管理' }
+      },
+      { path: 'report', name: 'report', component: () => import('../views/ReportView.vue'), meta: { title: '养护统计报表', group: '统计分析' } },
+      { path: 'thematic/:type', name: 'thematic', component: () => import('../views/ThematicView.vue'), meta: { title: '养护专题图', group: '养护专题图' } },
+      { path: 'spec-project/:id', name: 'specProjectDetail', component: () => import('../views/SpecProjectDetail.vue'), meta: { title: '工程详情', group: '专项养护管理', parent: '专项养护项目' } },
+      { path: 'plan-lib/:id', name: 'planLibDetail', component: () => import('../views/ProjectLibDetail.vue'), meta: { title: '计划管理', group: '养护计划管理', parent: '重点项目库' } },
+      { path: 'vessel-query-stats', name: 'vesselQueryStats', component: () => import('../views/VesselQueryStatsView.vue'), meta: { title: '工作船舶查询统计', group: '工作船舶管理' } },
+      { path: 'biz_vessel/new', name: 'vesselCreate', component: () => import('../views/VesselFormView.vue'), meta: { title: '新建船舶档案', group: '工作船舶管理', parent: '船舶档案' } },
+      { path: 'biz_vessel/:id/edit', name: 'vesselEdit', component: () => import('../views/VesselFormView.vue'), meta: { title: '编辑船舶档案', group: '工作船舶管理', parent: '船舶档案' } },
+      { path: 'biz_vessel/:id', name: 'vesselDetail', component: () => import('../views/VesselDetailView.vue'), meta: { title: '船舶档案详情', group: '工作船舶管理', parent: '船舶档案' } },
+      { path: 'kb-model/:key', name: 'kbModel', component: () => import('../views/KbModelView.vue'), meta: { title: '行标博物馆', group: '养护知识库' } },
+      { path: 'mro-overview', name: 'mroOverview', component: () => import('../views/MroOverviewView.vue'), meta: { title: '机务总览', group: '船舶智能机务管理' } },
+      {
+        path: 'mro_hazard_kb',
+        name: 'mroHazardKb',
+        component: () => import('../views/HazardKbView.vue'),
+        meta: { moduleKey: 'mro_hazard_kb', title: '安全隐患知识库', group: '船舶智能机务管理' }
+      },
+      {
+        path: 'mro_hazard_kb/new',
+        name: 'hazardKbCreate',
+        component: () => import('../views/HazardKbFormView.vue'),
+        meta: { title: '新增隐患条目', group: '船舶智能机务管理', parent: '安全隐患知识库' }
+      },
+      {
+        path: 'mro_hazard_kb/:id/edit',
+        name: 'hazardKbEdit',
+        component: () => import('../views/HazardKbFormView.vue'),
+        meta: { title: '修订隐患条目', group: '船舶智能机务管理', parent: '安全隐患知识库' }
+      },
+      {
+        path: 'mro_hazard_kb/:id',
+        name: 'hazardKbDetail',
+        component: () => import('../views/HazardKbDetailView.vue'),
+        meta: { title: '隐患条目详情', group: '船舶智能机务管理', parent: '安全隐患知识库' }
+      },
+      {
+        path: 'mro_safety_ledger',
+        name: 'mroSafetyLedger',
+        component: () => import('../views/SafetyLedgerView.vue'),
+        meta: { moduleKey: 'mro_safety_ledger', title: '船舶安全检查台账', group: '船舶智能机务管理' }
+      },
+      {
+        path: 'mro_safety_ledger/new',
+        name: 'safetyLedgerCreate',
+        component: () => import('../views/SafetyLedgerFormView.vue'),
+        meta: { title: '登记检查', group: '船舶智能机务管理', parent: '船舶安全检查台账' }
+      },
+      {
+        path: 'mro_safety_ledger/:id',
+        name: 'safetyLedgerDetail',
+        component: () => import('../views/SafetyLedgerDetailView.vue'),
+        meta: { title: '检查详情', group: '船舶智能机务管理', parent: '船舶安全检查台账' }
+      },
+      {
+        path: 'mro_dredge_efficiency',
+        name: 'mroDredgeEfficiency',
+        component: () => import('../views/DredgeEfficiencyView.vue'),
+        meta: { moduleKey: 'mro_dredge_efficiency', title: '挖泥船作业效率分析', group: '船舶智能机务管理', ownCrumb: true }
+      },
+      { path: 'mat-overview', name: 'matOverview', component: () => import('../views/MatOverviewView.vue'), meta: { title: '物资总览', group: '养护物资管理' } },
+      {
+        path: 'terminal-devices',
+        name: 'terminalDevices',
+        component: () => import('../views/TerminalListView.vue'),
+        meta: { title: '终端设备', group: '航标管理' }
+      },
+      {
+        path: 'terminal-devices/:id',
+        name: 'terminalDetail',
+        component: () => import('../views/TerminalDetailView.vue'),
+        meta: { title: '终端设备详情', group: '航标管理' }
+      },
+      {
+        path: 'terminal-bindings',
+        name: 'terminalBindings',
+        component: () => import('../views/TerminalBindingView.vue'),
+        meta: { title: '绑定配置', group: '航标管理' }
+      },
+      {
+        path: 'terminal-monitor',
+        name: 'terminalMonitor',
+        component: () => import('../views/TerminalMonitorView.vue'),
+        meta: { title: '运行监测', group: '航标管理' }
+      },
+      {
+        path: 'terminal-status/:id',
+        name: 'terminalStatus',
+        component: () => import('../views/TerminalStatusView.vue'),
+        meta: { title: '终端状态详情', group: '航标管理', parent: '运行监测' }
+      },
+      {
+        path: 'beacon-warnings',
+        name: 'beaconWarnings',
+        component: () => import('../views/BeaconWarningsView.vue'),
+        meta: { title: '预警处置', group: '航标管理' }
+      },
+      {
+        path: 'beacon-event/:id',
+        name: 'beaconEvent',
+        component: () => import('../views/BeaconEventView.vue'),
+        meta: { title: '预警事件详情', group: '航标管理', parent: '预警处置' }
+      },
+      {
+        path: 'maintenance',
+        name: 'maintenance',
+        component: () => import('../views/MaintenanceView.vue'),
+        meta: { title: '养护作业', group: '航标管理' }
+      },
+      {
+        path: 'maintenance-detail/:id',
+        name: 'maintenanceDetail',
+        component: () => import('../views/MaintenanceDetailView.vue'),
+        meta: { title: '工单详情', group: '航标管理', parent: '养护作业' }
+      },
+      {
+        path: 'beacon-depth/:beaconId',
+        name: 'beaconDepth',
+        component: () => import('../views/BeaconDepthView.vue'),
+        meta: { title: '周边水深', group: '航标管理', parent: '航标信息' }
+      },
+      {
+        path: 'relocation/:id',
+        name: 'relocation',
+        component: () => import('../views/RelocationView.vue'),
+        meta: { title: '移标建议', group: '航标管理', parent: '周边水深' }
+      },
+      {
+        path: 'transfer/:id',
+        name: 'transferRequest',
+        component: () => import('../views/TransferRequestView.vue'),
+        meta: { title: '转移位申请', group: '航标管理', parent: '移标建议' }
+      },
+      {
+        path: 'replacements',
+        name: 'replacements',
+        component: () => import('../views/ReplacementsView.vue'),
+        meta: { title: '航标更换', group: '航标管理' }
+      },
+      {
+        path: 'replacement-detail/:id',
+        name: 'replacementDetail',
+        component: () => import('../views/ReplacementDetailView.vue'),
+        meta: { title: '更换单详情', group: '航标管理', parent: '航标更换' }
+      },
+      ...moduleRoutes
+    ]
+  },
+  { path: '/:pathMatch(.*)*', redirect: '/onemap' }
+]
+
+const router = createRouter({ history: createWebHashHistory(), routes })
+
+router.beforeEach((to) => {
+  const token = localStorage.getItem('yh_token')
+  if (!token && to.path !== '/login') return { path: '/login', query: { redirect: to.fullPath } }
+  if (token && to.path === '/login') return { path: '/onemap' }
+  return true
+})
+
+export default router

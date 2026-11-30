@@ -1,0 +1,69 @@
+/* ============ 航标管理 / 终端设备 系列页面共用样式 ============ */
+
+.tt-head { display: flex; align-items: center; gap: 10px; }
+.tt-head .bar { width: 3px; height: 15px; border-radius: 2px; background: #006fff; }
+.tt-head h3 { margin: 0; font-size: 15px; font-weight: 700; color: #1845a0; }
+.tt-head .sub { font-size: 12px; color: #8a99ad; }
+.tt-head .sp { flex: 1 1 auto; }
+.tt-head .acts { display: flex; align-items: center; gap: 8px; }
+
+/* 统计条 */
+.chip-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip {
+  flex: 1 1 118px; min-width: 108px; background: #fff; border-radius: 6px;
+  padding: 10px 14px; border-left: 3px solid #dbe6f7; box-shadow: 0 1px 4px rgba(16, 68, 145, .06);
+}
+.chip .n { font-size: 20px; font-weight: 700; color: #1845a0; line-height: 1.2; }
+.chip .l { font-size: 12px; color: #8a99ad; margin-top: 2px; }
+.chip.ok { border-left-color: #01b27b; }
+.chip.ok .n { color: #019c6c; }
+.chip.warn { border-left-color: #fac459; }
+.chip.warn .n { color: #d9930b; }
+.chip.bad { border-left-color: #f56c6c; }
+.chip.bad .n { color: #e04a4a; }
+.chip.mute { border-left-color: #b8c4d6; }
+.chip.mute .n { color: #7d8ca3; }
+.chip.info { border-left-color: #006fff; }
+/* 可点选统计项：点一下按该状态筛选台账，再点取消 */
+.chip.clickable { cursor: pointer; user-select: none; transition: box-shadow .16s, background .16s, transform .16s; }
+.chip.clickable:hover { box-shadow: 0 3px 12px rgba(16, 68, 145, .14); transform: translateY(-1px); }
+.chip.clickable:active { transform: translateY(0); }
+.chip.clickable.active { background: #f4f8ff; outline: 2px solid rgba(0, 111, 255, .45); outline-offset: -1px; }
+.chip.clickable.active .l { color: #1845a0; font-weight: 600; }
+
+/* 指标卡（终端状态详情） */
+.metric-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.metric {
+  background: #fff; border-radius: 6px; padding: 12px 14px;
+  box-shadow: 0 1px 4px rgba(16, 68, 145, .06); border-top: 3px solid #dbe6f7;
+}
+.metric.normal { border-top-color: #01b27b; }
+.metric.abnormal { border-top-color: #f56c6c; }
+.metric.undetermined { border-top-color: #fac459; }
+.metric.noData { border-top-color: #b8c4d6; }
+.metric .top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.metric .name { font-size: 13px; font-weight: 600; color: #4a5c73; }
+.metric .val { margin-top: 6px; font-size: 21px; font-weight: 700; color: #1845a0; line-height: 1.2; }
+.metric .val small { font-size: 12px; font-weight: 400; color: #8a99ad; margin-left: 3px; }
+.metric .meta { margin-top: 5px; font-size: 12px; color: #8a99ad; line-height: 1.5; }
+
+/* 键值信息 */
+.kv { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 10px 12px; font-size: 13px; align-items: baseline; }
+.kv .k { color: #8a99ad; }
+.kv .v { color: #1f2d3d; word-break: break-all; }
+.kv .v.mono { font-family: Consolas, "Courier New", monospace; }
+
+.section-title { font-size: 13px; font-weight: 700; color: #1845a0; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+.section-title .sp { flex: 1; }
+.hint { font-size: 12px; color: #8a99ad; line-height: 1.6; }
+.hint.warn { color: #d9930b; }
+.inline-link { color: #006fff; cursor: pointer; }
+
+.empty-box { padding: 26px 0; text-align: center; color: #8a99ad; font-size: 13px; line-height: 1.8; }
+
+/* 记录表（关系/日志）复用表格外观 */
+.mini-table :deep(.el-table__cell) { padding: 6px 0; }
+
+/* 抽屉里的分区 */
+.drawer-section + .drawer-section { margin-top: 14px; }
+.drawer-section .hd { font-size: 13px; font-weight: 700; color: #1845a0; margin-bottom: 10px; }

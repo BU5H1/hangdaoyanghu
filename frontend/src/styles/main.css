@@ -1,0 +1,34 @@
+:root {
+  --brand: #006fff;
+  --brand-2: #4b89ff;
+  --brand-deep: #1845a0;
+  --navy-1: #0b3a78;
+  --navy-2: #0a2a5e;
+  --navy-3: #061c3f;
+  --success: #01b27b;
+  --warn: #fac459;
+  --danger: #f56c6c;
+  --bg: #f2f6fc;
+  --el-color-primary: #006fff;
+  --el-color-success: #01b27b;
+  --el-color-warning: #fac459;
+  --el-color-danger: #f56c6c;
+}
+* { box-sizing: border-box; }
+body {
+  font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+  color: #1f2d3d;
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+.el-table th.el-table__cell { background: #f5f9ff !important; color: #1845a0; font-weight: 600; }
+.el-table .el-table__cell { padding: 7px 0; }
+.el-button--primary { --el-button-bg-color: #006fff; --el-button-border-color: #006fff; }
+.panel {
+  background: #fff; border-radius: 6px; padding: 14px 16px;
+  box-shadow: 0 1px 4px rgba(16, 68, 145, .06);
+}
+.panel + .panel { margin-top: 12px; }
+.toolbar-title { font-size: 15px; font-weight: 700; color: #1845a0; }
+.muted { color: #8a99ad; }
+.page-wrap { padding: 14px 16px 22px; }

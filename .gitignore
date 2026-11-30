@@ -1,0 +1,26 @@
+# 依赖与构建产物
+node_modules/
+dist/
+target/
+__pycache__/
+*.pyc
+
+# 本地临时与调试
+_tmp/
+_tmp_*
+*.log
+*.pid
+
+# 演示物料 / 参考资料（不进仓库，体积大且非开发必需）
+_shots/
+_ref/
+养护系统mhtml/
+*.mkv
+*.mp4
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

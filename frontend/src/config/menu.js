@@ -1,0 +1,170 @@
+import { modules, groups } from './modules'
+
+const GROUP_ICONS = {
+  '基础数据管理': 'DataBoard',
+  '航标管理': 'Aim',
+  '工作船舶管理': 'Compass',
+  '航标遥控遥测': 'Odometer',
+  '船舶智能机务管理': 'Ship',
+  '养护物资管理': 'Box',
+  '养护计划管理': 'Document',
+  '专项养护管理': 'OfficeBuilding',
+  '例行养护管理': 'Files',
+  '航道养护尺度管理': 'ScaleToOriginal',
+  '养护技术核查': 'Stamp',
+  '应急抢通': 'FirstAidKit',
+  '养护知识库': 'Reading',
+  '统计分析': 'TrendCharts',
+  '系统': 'Setting'
+}
+
+const EXTRA = {
+  '船舶智能机务管理': [
+    { title: '机务总览', path: '/mro-overview' },
+    { title: '安全检查台账', path: '/mro_safety_ledger' }
+  ],
+  '养护物资管理': [{ title: '物资总览', path: '/mat-overview' }],
+  '统计分析': [{ title: '养护统计报表', path: '/report' }],
+  '养护专题图': [
+    { title: '养护尺度专题图', path: '/thematic/scale' },
+    { title: '专项养护项目专题图', path: '/thematic/project' },
+    { title: '养护巡查专题图', path: '/thematic/patrol' },
+    { title: '航标专题图', path: '/thematic/beacon' },
+    { title: '养护计划申报专题图', path: '/thematic/plan' }
+  ]
+}
+
+const HIDDEN = ['plan_project_lib_item', 'spec_project_node', 'spec_project_month',
+  'routine_month', 'patrol_record', 'patrol_track', 'scale_plan_detail', 'em_spare_record',
+  'hb_terminal',
+  // 安全检查模板 / 单 / 项 已并入「安全检查台账」（/mro_safety_ledger），侧栏不再单独出现
+  'mro_check_tpl', 'mro_safety_check', 'mro_safety_check_item']
+
+// 已从侧栏整体下线的业务分组（连同其子页面与路由一起移除）。
+// 「航标遥控遥测」的 5 个模块仍留在 modules.js（生成器产物，不手改），
+// 这里按分组名过滤掉，路由侧同步过滤，避免菜单与路由不一致。
+const REMOVED_GROUPS = ['航标遥控遥测']
+
+// 侧栏标题覆盖：modules.js 是生成器产物（cn 仍为「挖泥作业统计」），
+// 业务已于 2026-11-30 改名为「挖泥船作业效率分析」，只在菜单层覆盖。
+const TITLE_OVERRIDE = {
+  mro_dredge_efficiency: '挖泥船作业效率分析'
+}
+
+const SUB_ORDER = {
+  // 船舶智能机务管理：不再折叠子分组；隐患知识库 / 安全检查台账 / 挖泥船作业效率分析排在前三位
+  '船舶智能机务管理': [
+    '/mro_hazard_kb', '/mro_safety_ledger', '/mro_dredge_efficiency',
+    '/mro-overview', '/mro_device', '/mro_lifecycle', '/mro_fault',
+    '/mro_maint_item', '/mro_maint_plan', '/mro_spare_part_forecast',
+    '/mro_tech_status_eval', '/mro_energy', '/mro_energy_benchmark', '/mro_repair_forecast'
+  ],
+  '基础数据管理': [
+    '/biz_channel', '/biz_anchorage',
+    '/biz_regulation', '/biz_service_area', '/biz_lock_area',
+    '/biz_signal', '/biz_maintain_record'
+  ]
+}
+
+const NEST = {
+  '养护物资管理': [
+    { title: '台账与库存', paths: ['/mat_material', '/mat_category', '/mat_batch', '/mat_instance', '/mat_stock', '/mat_stock_flow', '/mat_inbound'] },
+    { title: '采购与领用', paths: ['/mat_purchase_apply', '/mat_purchase_apply_item', '/mat_requisition', '/mat_requisition_item', '/mat_requisition_audit'] },
+    { title: '出库核销与盘点', paths: ['/mat_outbound', '/mat_consume_writeoff', '/mat_inventory_check', '/mat_inventory_check_item'] },
+    { title: '预测、异常与成本', paths: ['/mat_demand_forecast', '/mat_abnormal_usage', '/mat_cost_stat', '/mat_alert'] }
+  ],
+  '养护计划管理': [
+    { title: '专项养护计划', paths: ['/plan_project_lib', '/plan_year_key'] },
+    { title: '例行养护计划', paths: ['/plan_budget', '/plan_patrol', '/plan_patrol_timed'] }
+  ]
+}
+
+function nestChildren(group, children) {
+  const defs = NEST[group]
+  if (!defs) return children
+  const owner = {}
+  defs.forEach((d) => d.paths.forEach((path) => { owner[path] = d.title }))
+  const placed = {}
+  const out = []
+  children.forEach((c) => {
+    const title = owner[c.path]
+    if (!title) { out.push(c); return }
+    if (placed[title]) return
+    placed[title] = true
+    const def = defs.find((d) => d.title === title)
+    const sub = def.paths.map((path) => children.find((x) => x.path === path)).filter(Boolean)
+    out.push({ title: title, folder: true, children: sub })
+  })
+  return out
+}
+
+function sortChildren(group, children) {
+  const order = SUB_ORDER[group]
+  if (!order) return children
+  const rank = (p) => {
+    const i = order.indexOf(p)
+    return i < 0 ? order.length : i
+  }
+  return children
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => rank(a.c.path) - rank(b.c.path) || a.i - b.i)
+    .map((x) => x.c)
+}
+
+// 航标管理：由原「航标基础信息」页签（航标信息 / 终端设备 / 绑定配置 / 预警处置 /
+// 养护作业 / 航标更换）与「航标一张图」拆分而来，提升为与「基础数据管理」同级的一级菜单。
+// 航标信息（/biz_beacon）从基础数据管理迁入；子项顺序即侧栏顺序。
+const BEACON_GROUP = '航标管理'
+const BEACON_CHILDREN = [
+  { title: '航标一张图', path: '/onemap' },
+  { title: '航标信息', path: '/biz_beacon' },
+  { title: '终端设备', path: '/terminal-devices' },
+  { title: '绑定配置', path: '/terminal-bindings' },
+  { title: '运行监测', path: '/terminal-monitor' },
+  { title: '预警处置', path: '/beacon-warnings' },
+  { title: '养护作业', path: '/maintenance' },
+  { title: '航标更换', path: '/replacements' }
+]
+
+// 工作船舶管理：船舶功能相关页面从「基础数据管理」迁出，提升为与「航标管理」同级的
+// 一级菜单（实时动态与围栏 / 船舶档案 / 实时状态 / 轨迹 / 定位终端 / 电子围栏 / 围栏告警）。
+const SHIP_GROUP = '工作船舶管理'
+const SHIP_CHILDREN = [
+  { title: '实时动态与围栏', path: '/vessel-map' },
+  { title: '船舶档案', path: '/biz_vessel' },
+  { title: '工作船舶查询统计', path: '/vessel-query-stats' },
+  { title: '船舶实时状态', path: '/shp_realtime_status' },
+  { title: '船舶轨迹', path: '/shp_track' },
+  { title: '船舶定位终端', path: '/shp_position_terminal' },
+  { title: '电子围栏', path: '/shp_geofence' },
+  { title: '围栏告警', path: '/shp_geofence_alarm' }
+]
+const SHIP_KEYS = SHIP_CHILDREN.map((c) => c.path.slice(1))
+
+const baseGroups = groups
+  .filter((group) => group !== BEACON_GROUP && REMOVED_GROUPS.indexOf(group) < 0)
+  .map((group) => {
+    const own = modules
+      // biz_beacon 已迁入航标管理，基础数据管理里不再重复出现
+      .filter((m) => m.group === group && HIDDEN.indexOf(m.key) < 0 && m.key !== 'biz_beacon' && SHIP_KEYS.indexOf(m.key) < 0)
+      .map((m) => ({ title: TITLE_OVERRIDE[m.key] || m.cn, path: '/' + m.key, key: m.key }))
+    const children = nestChildren(group, sortChildren(group, (EXTRA[group] || []).concat(own)))
+    return { title: group, icon: GROUP_ICONS[group] || 'Menu', children }
+  })
+  .filter((g) => g.children.length)
+
+const beaconAnchor = baseGroups.findIndex((g) => g.title === '基础数据管理')
+baseGroups.splice(beaconAnchor < 0 ? 0 : beaconAnchor + 1, 0, {
+  title: BEACON_GROUP,
+  icon: GROUP_ICONS[BEACON_GROUP] || 'Menu',
+  children: BEACON_CHILDREN
+})
+baseGroups.splice(beaconAnchor < 0 ? 1 : beaconAnchor + 2, 0, {
+  title: SHIP_GROUP,
+  icon: GROUP_ICONS[SHIP_GROUP] || 'Menu',
+  children: SHIP_CHILDREN
+})
+
+export const menuGroups = baseGroups
+
+export const flatMenu = menuGroups.reduce((acc, g) => acc.concat(g.children.reduce((a, c) => a.concat(c.folder ? c.children : [c]), [])), [])
