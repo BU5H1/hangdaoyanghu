@@ -39,7 +39,9 @@ java -Djava.io.tmpdir=<可写目录> -jar maintenance.jar --spring.profiles.acti
 
 ## 并行开发（git worktree）
 
-一条任务一条分支、一个独立检出目录，互不覆盖：
+一条任务一条分支、一个独立检出目录，互不覆盖。任务空间统一放在仓库外的 `D:\dsh_work\worktree-space\<任务名>\`（worktree-space 插件托管，容器根已确认为 `D:\dsh_work\worktree-space`），验收门槛默认 `none`。
+
+原生命令等价于：
 
 ```bash
 # 在仓库根目录执行，任务目录放在仓库外
