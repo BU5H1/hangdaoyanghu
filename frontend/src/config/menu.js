@@ -48,16 +48,18 @@ const REMOVED_GROUPS = ['航标遥控遥测']
 // 侧栏标题覆盖：modules.js 是生成器产物（cn 仍为「挖泥作业统计」），
 // 业务已于 2026-11-30 改名为「挖泥船作业效率分析」，只在菜单层覆盖。
 const TITLE_OVERRIDE = {
-  mro_dredge_efficiency: '挖泥船作业效率分析'
+  mro_dredge_efficiency: '挖泥船作业效率分析',
+  // 业务已于 2026-11-30 将「技术状态评估」改为「船舶技术状态评估」，同样只在菜单层覆盖
+  mro_tech_status_eval: '船舶技术状态评估'
 }
 
 const SUB_ORDER = {
-  // 船舶智能机务管理：不再折叠子分组；隐患知识库 / 安全检查台账 / 挖泥船作业效率分析排在前三位
+  // 船舶智能机务管理：不再折叠子分组；隐患知识库 / 安全检查台账 / 挖泥船作业效率分析 / 船舶技术状态评估排前四位
   '船舶智能机务管理': [
-    '/mro_hazard_kb', '/mro_safety_ledger', '/mro_dredge_efficiency',
+    '/mro_hazard_kb', '/mro_safety_ledger', '/mro_dredge_efficiency', '/mro_tech_status_eval',
     '/mro-overview', '/mro_device', '/mro_lifecycle', '/mro_fault',
     '/mro_maint_item', '/mro_maint_plan', '/mro_spare_part_forecast',
-    '/mro_tech_status_eval', '/mro_energy', '/mro_energy_benchmark', '/mro_repair_forecast'
+    '/mro_energy', '/mro_energy_benchmark', '/mro_repair_forecast'
   ],
   '基础数据管理': [
     '/biz_channel', '/biz_anchorage',
