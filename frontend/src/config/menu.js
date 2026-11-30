@@ -59,8 +59,9 @@ const SUB_ORDER = {
   // 船舶智能机务管理：不再折叠子分组；隐患知识库 / 安全检查台账 / 挖泥船作业效率分析 / 船舶技术状态评估排前四位
   '船舶智能机务管理': [
     '/mro_hazard_kb', '/mro_safety_ledger', '/mro_dredge_efficiency', '/mro_tech_status_eval', '/mro_maint_plan',
+    '/mro_spare_part_forecast',
     '/mro-overview', '/mro_device', '/mro_lifecycle', '/mro_fault',
-    '/mro_maint_item', '/mro_spare_part_forecast',
+    '/mro_maint_item',
     '/mro_energy', '/mro_energy_benchmark', '/mro_repair_forecast'
   ],
   '基础数据管理': [
