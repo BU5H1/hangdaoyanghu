@@ -170,7 +170,8 @@ baseGroups.splice(beaconAnchor < 0 ? 1 : beaconAnchor + 2, 0, {
 // 以及数据断线补录的缺口工作台与修复工作区）。页内二级页签由 StationManageView 承载。
 const STATION_GROUP = '监测站点管理'
 const STATION_CHILDREN = [
-  { title: '监测站点管理', path: '/station-manage' }
+  { title: '监测站点管理', path: '/station-manage' },
+  { title: '监测数据断线补录', path: '/station-gap' }
 ]
 const stationAnchor = baseGroups.findIndex((g) => g.title === '航道养护尺度管理')
 baseGroups.splice(stationAnchor < 0 ? baseGroups.length : stationAnchor + 1, 0, {

@@ -18,7 +18,7 @@
       </span>
       <span class="sp" />
       <el-button link type="primary" size="small" @click="emit('view-alarm', context.alarmId)">查看原告警</el-button>
-      <el-button link size="small" @click="context = null">清除带入条件</el-button>
+      <el-button link size="small" @click="emit('clear-context')">清除带入条件</el-button>
     </div>
 
     <div class="panel filter-panel">
@@ -111,7 +111,7 @@ import {
 } from '../../mock/station-ops'
 
 const props = defineProps({ context: { type: Object, default: null } })
-const emit = defineEmits(['goto-repair', 'goto-quality', 'goto-result', 'view-alarm'])
+const emit = defineEmits(['goto-repair', 'goto-quality', 'goto-result', 'view-alarm', 'clear-context'])
 
 const context = ref(props.context)
 const q = reactive({ stationId: '', channelId: '', element: '', status: '' })

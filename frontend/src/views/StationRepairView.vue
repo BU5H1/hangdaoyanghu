@@ -775,7 +775,7 @@ function clearDraft() {
 }
 
 function openBatch(id) { router.push('/station-repair-result/' + id) }
-function backToGap() { router.push({ path: '/station-manage', query: { tab: 'gap' } }) }
+function backToGap() { router.push('/station-gap') }
 function gotoAlarm() {
   router.push({ path: '/station-manage', query: { tab: 'alarms', station: gap.value.stationId, alarm: gap.value.alarmId } })
 }

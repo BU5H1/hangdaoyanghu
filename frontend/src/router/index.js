@@ -123,6 +123,12 @@ const routes = [
         meta: { title: '监测站点管理', group: '监测站点管理', ownCrumb: true }
       },
       {
+        path: 'station-gap',
+        name: 'stationGap',
+        component: () => import('../views/StationGapWorkbenchView.vue'),
+        meta: { title: '监测数据断线补录', group: '监测站点管理', ownCrumb: true }
+      },
+      {
         path: 'station-video/:stationId',
         name: 'stationVideo',
         component: () => import('../views/StationVideoView.vue'),

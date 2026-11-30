@@ -298,9 +298,9 @@ function confirmConflict() {
 }
 function showEvidence(row) { ElMessage.info(row.sourceEvidence) }
 
-function backToGap() { router.push({ path: '/station-manage', query: { tab: 'gap' } }) }
+function backToGap() { router.push('/station-gap') }
 function gotoQuality() {
-  const q = { tab: 'gap' }
+  const q = {}
   if (gap.value) {
     q.station = gap.value.stationId
     q.element = gap.value.element
