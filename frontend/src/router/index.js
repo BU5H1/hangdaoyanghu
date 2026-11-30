@@ -133,6 +133,12 @@ const routes = [
         meta: { moduleKey: 'mat_material', title: '物资器材台账', group: '养护物资管理', ownCrumb: true }
       },
       {
+        path: 'mat_query',
+        name: 'matQuery',
+        component: () => import('../views/MatQueryView.vue'),
+        meta: { title: '物资查询统计', group: '养护物资管理', ownCrumb: true }
+      },
+      {
         path: 'terminal-devices',
         name: 'terminalDevices',
         component: () => import('../views/TerminalListView.vue'),
