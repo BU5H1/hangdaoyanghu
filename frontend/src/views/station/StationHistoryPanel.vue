@@ -38,6 +38,7 @@
         <span>默认基准 <b>{{ ch.defaultDatum || '—' }}</b></span>
         <span v-if="ch.waterLevelDatum">水位基准 <b>{{ ch.waterLevelDatum }}</b></span>
         <span v-if="ch.layer">层位 <b>{{ ch.layer }}</b></span>
+        <span class="muted">本区间基准未变更，趋势不分段</span>
         <span>采样周期 <b>{{ ch.samplingPeriodMin }} 分钟</b></span>
         <span class="sp" />
         <span class="muted">{{ SAMPLE_TAG }}</span>

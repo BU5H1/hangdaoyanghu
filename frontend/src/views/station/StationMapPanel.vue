@@ -36,6 +36,7 @@
         <div
           v-for="s in filtered"
           :key="s.id"
+          :data-id="s.id"
           class="ml-row"
           :class="{ on: s.id === selectedId, mute: s.enableStatus === 'disabled' }"
           @click="select(s.id)"
@@ -80,11 +81,14 @@
         :legend="legend"
         :zoom="10"
         :center="[19.85, 109.75]"
+        :focus="focusTarget"
         @pick="onPick"
         @tilefail="tileFailed = true"
         @tileok="tileFailed = false"
       />
       <div class="map-foot">
+        <span class="scope-note">仅显示已授权范围内的站点与资源；雷达覆盖区仅在几何已确认时绘制</span>
+        <span class="sp" />
         <span v-for="l in typeLegend" :key="l.text" class="lg"><i :class="'sh ' + l.shape" :style="{ background: l.color, borderColor: l.color }" />{{ l.text }}</span>
         <span class="sp" />
         <span v-if="pendingCount" class="pend">地图未显示 {{ pendingCount }} 个站点：这些站点尚未登记有效坐标（待定位）</span>
@@ -191,12 +195,15 @@ import {
 } from '../../mock/station-ops'
 
 const props = defineProps({
-  stationId: { type: String, default: '' }
+  stationId: { type: String, default: '' },
+  // 从名录/详情带来的「地图定位」指令：{ id, at }，变化即定位
+  locate: { type: Object, default: null }
 })
 const emit = defineEmits(['goto', 'video', 'detail'])
 
 const q = reactive({ keyword: '', area: '', type: '', enableStatus: '', deviceStatus: '' })
 const selectedId = ref(props.stationId || 'ST-HK-001')
+const focusTarget = ref(null)
 const tileFailed = ref(false)
 const mapKey = ref(0)
 
@@ -243,6 +250,7 @@ const markers = computed(() => filtered.value.filter((s) => !s.pendingLocation &
   const st = TYPE_STYLE[s.type]
   const tone = stationAlarmTone(s.id)
   return {
+    id: s.id,
     lat: Number(s.latitude),
     lng: Number(s.longitude),
     shape: st.shape,
@@ -276,15 +284,31 @@ function reset() {
   q.deviceStatus = ''
 }
 function noop() {}
-function select(id) { selectedId.value = id }
+function focusStation(s) {
+  if (!s || s.pendingLocation) return
+  const lat = Number(s.latitude)
+  const lng = Number(s.longitude)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return
+  focusTarget.value = { lat, lng, zoom: Math.max(12, 12), key: Date.now() }
+}
+// 列表选中 → 地图定位并打开右侧详情（详情由父级 select 触发，这里只做定位）
+function select(id) {
+  selectedId.value = id
+  focusStation(stationById(id))
+}
+// 地图点位点击 → 同步选中列表行并滚动到可视区
 function onPick(m) {
-  const hit = filtered.value.find((s) => s.name === m.label || m.tip.startsWith(s.name))
-  if (hit) selectedId.value = hit.id
+  if (!m || !m.id) return
+  selectedId.value = m.id
+  const list = document.querySelector('.ml-rows')
+  const row = list && list.querySelector('[data-id="' + m.id + '"]')
+  if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' })
 }
 function retryTile() { mapKey.value += 1; tileFailed.value = false }
 function openDetail(tab) { emit('detail', { stationId: selectedId.value, tab }) }
 
 watch(() => props.stationId, (v) => { if (v) selectedId.value = v })
+watch(() => props.locate, (v) => { if (v && v.id) select(v.id) })
 </script>
 
 <style scoped>
@@ -310,6 +334,7 @@ watch(() => props.stationId, (v) => { if (v) selectedId.value = v })
 .map-mid { flex: 1; min-width: 0; position: relative; }
 .tile-fail { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 600; background: #fff7e6; border: 1px solid #f3d19e; color: #8a5a00; border-radius: 6px; padding: 5px 10px; display: flex; align-items: center; gap: 8px; font-size: 12px; }
 .map-foot { display: flex; align-items: center; gap: 12px; padding: 6px 4px 0; font-size: 12px; color: #5a6b82; flex-wrap: wrap; }
+.map-foot .scope-note { color: #8a99ad; }
 .map-foot .sh { width: 9px; height: 9px; display: inline-block; border-radius: 50%; margin-right: 4px; }
 .map-foot .sh.diamond { transform: rotate(45deg); border-radius: 1px; }
 .map-foot .sh.triangle { clip-path: polygon(50% 0, 100% 100%, 0 100%); border-radius: 0; }

@@ -133,23 +133,29 @@
             <el-table-column type="expand">
               <template #default="{ row }">
                 <div class="exp">
-                  <el-table :data="channelsOfStation(row.stationId).filter((x) => x.deviceId === row.id)" size="small" border>
-                    <el-table-column prop="id" label="通道标识" width="150" />
-                    <el-table-column prop="element" label="要素" width="110" />
-                    <el-table-column prop="unit" label="单位" width="80" />
-                    <el-table-column label="采样周期" width="100">
-                      <template #default="{ row: c }">{{ c.samplingPeriodMin }} 分钟</template>
-                    </el-table-column>
-                    <el-table-column label="默认基准" width="110">
-                      <template #default="{ row: c }">{{ c.waterLevelDatum || c.defaultDatum }}</template>
-                    </el-table-column>
-                    <el-table-column label="层位 / 授权资源" min-width="160">
-                      <template #default="{ row: c }">{{ c.layer || c.resource || '—' }}</template>
-                    </el-table-column>
-                    <el-table-column label="有效期" min-width="180">
-                      <template #default="{ row: c }">{{ c.effectiveFrom }} 起<span v-if="c.effectiveTo"> 至 {{ c.effectiveTo }}</span><span v-else> 长期</span></template>
-                    </el-table-column>
-                  </el-table>
+                  <template v-for="g in layerGroups(row.stationId, row.id)" :key="g.key || 'none'">
+                    <div v-if="g.label" class="grp">
+                      层位 {{ g.label }}<span class="muted">同一层位的流速与流向成组展示，单位仍按各自通道</span>
+                    </div>
+                    <el-table :data="g.rows" size="small" border>
+                      <el-table-column prop="id" label="通道标识" width="150" />
+                      <el-table-column prop="element" label="要素" width="100" />
+                      <el-table-column prop="unit" label="单位" width="80" />
+                      <el-table-column label="采样周期" width="100">
+                        <template #default="{ row: c }">{{ c.samplingPeriodMin }} 分钟</template>
+                      </el-table-column>
+                      <el-table-column label="默认基准" width="120">
+                        <template #default="{ row: c }">{{ c.waterLevelDatum || c.defaultDatum }}</template>
+                      </el-table-column>
+                      <el-table-column label="授权资源" min-width="150">
+                        <template #default="{ row: c }">{{ c.resource || '—' }}</template>
+                      </el-table-column>
+                      <el-table-column label="有效期" min-width="180">
+                        <template #default="{ row: c }">{{ c.effectiveFrom }} 起<span v-if="c.effectiveTo"> 至 {{ c.effectiveTo }}</span><span v-else> 长期</span></template>
+                      </el-table-column>
+                    </el-table>
+                  </template>
+                  <div v-if="!channelsOfStation(row.stationId).some((x) => x.deviceId === row.id)" class="muted">该设备暂无通道</div>
                 </div>
               </template>
             </el-table-column>
@@ -227,6 +233,26 @@ const tab = ref('base')
 const st = computed(() => (props.stationId ? stationById(props.stationId) : null))
 const sm = computed(() => (st.value ? stationSummary(st.value) : null))
 const channelsOfStation = (stationId) => channelsOf(stationId)
+// 按层位分组：把同一层位的流速、流向归到一组，单位与基准仍按各自通道展示
+const layerDepth = (label) => {
+  const m = String(label || '').match(/([0-9]+(?:\.[0-9]+)?)\s*H/i)
+  return m ? Number(m[1]) : 999
+}
+const layerGroups = (stationId, deviceId) => {
+  const rows = channelsOf(stationId).filter((c) => c.deviceId === deviceId)
+  const grouped = new Map()
+  rows.forEach((c) => {
+    const key = c.layer || ''
+    if (!grouped.has(key)) grouped.set(key, [])
+    grouped.get(key).push(c)
+  })
+  return [...grouped.entries()]
+    .sort((a, b) => {
+      if (!a[0] || !b[0]) return a[0] ? -1 : b[0] ? 1 : 0
+      return layerDepth(a[0]) - layerDepth(b[0]) || a[0].localeCompare(b[0])
+    })
+    .map(([key, list]) => ({ key, label: key, rows: list }))
+}
 
 watch(() => props.stationId, () => { tab.value = 'base' })
 </script>
@@ -252,5 +278,7 @@ watch(() => props.stationId, () => { tab.value = 'base' })
 .chs { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
 .ch .unit { color: #8a99ad; }
 .exp { padding: 6px 12px 10px; background: #fafbfd; }
+.exp .grp { font-size: 12px; color: #33465e; margin: 8px 0 6px; padding-left: 8px; border-left: 3px solid #006fff; line-height: 16px; }
+.exp .grp .muted { margin-left: 8px; font-weight: 400; }
 .h4 { margin: 14px 0 8px; font-size: 13px; color: #33465e; }
 </style>

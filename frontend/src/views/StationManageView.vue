@@ -12,6 +12,10 @@
         <div class="sub">六类监测站点的地图监控、名录档案、历史资料与异常告警；档案启停、设备在线、通信状态、数据质量分别独立表达</div>
       </div>
       <div class="head-actions">
+        <span class="role-lab">演示权限</span>
+        <el-select v-model="permState.role" size="default" style="width: 150px">
+          <el-option v-for="r in ROLES" :key="r.value" :label="r.label" :value="r.value" />
+        </el-select>
         <el-tag type="info" effect="plain">{{ SAMPLE_TAG }}</el-tag>
         <el-button size="default" :icon="Refresh" @click="refresh">刷新</el-button>
       </div>
@@ -27,6 +31,7 @@
     <StationMapPanel
       v-if="innerTab === 'map'"
       :station-id="stationId"
+      :locate="locateTarget"
       @goto="onMapGoto"
       @video="onVideo"
       @detail="onDetail"
@@ -59,7 +64,7 @@ import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Refresh } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { SAMPLE_TAG, stationById } from '../mock/station-ops'
+import { ROLES, SAMPLE_TAG, permState, stationById } from '../mock/station-ops'
 import StationMapPanel from './station/StationMapPanel.vue'
 import StationDirectoryPanel from './station/StationDirectoryPanel.vue'
 import StationHistoryPanel from './station/StationHistoryPanel.vue'
@@ -71,6 +76,8 @@ const router = useRouter()
 
 const INNER = ['map', 'directory', 'history', 'alarms']
 const innerTab = ref('map')
+// 名录「地图定位」：切到地图页把地图移动到该站点（{ id, at } 每次点击都变化）
+const locateTarget = ref(null)
 const stationId = ref('')
 const highlightId = ref('')
 const detailVisible = ref(false)
@@ -107,6 +114,7 @@ function onLocate(id) {
   if (st && st.pendingLocation) { ElMessage.warning('该站点尚未登记有效坐标，无法地图定位'); return }
   innerTab.value = 'map'
   stationId.value = id
+  locateTarget.value = { id, at: Date.now() }
   syncQuery({ station: id })
 }
 function onSaved(id) {
@@ -138,6 +146,7 @@ function refresh() { ElMessage.success('已刷新当前页数据') }
 <style scoped>
 .crumb { margin-bottom: 8px; }
 .sub { font-size: 12px; color: #7a8aa0; margin-top: 4px; max-width: 860px; line-height: 18px; }
+.head-actions .role-lab { font-size: 12px; color: #6b7c92; }
 .inner-tabs { margin-top: 4px; margin-bottom: 8px; }
 .inner-tabs :deep(.el-tabs__header) { margin-bottom: 10px; }
 </style>

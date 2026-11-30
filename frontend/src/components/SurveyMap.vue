@@ -22,7 +22,9 @@ const props = defineProps({
   zoom: { type: Number, default: 11 },
   center: { type: Array, default: () => [19.9, 109.9] },
   legend: { type: Array, default: () => [] },
-  fit: { type: Boolean, default: true }
+  fit: { type: Boolean, default: true },
+  // { lat, lng, zoom? } 变化时把地图定位到该点（列表选中 → 地图定位）
+  focus: { type: Object, default: null }
 })
 const emit = defineEmits(['pick', 'tilefail', 'tileok'])
 
@@ -153,6 +155,13 @@ onMounted(() => {
 })
 
 watch(() => [props.markers, props.areas], () => { draw() }, { deep: true })
+watch(() => props.focus, (f) => {
+  if (!map || !f) return
+  const lat = Number(f.lat)
+  const lng = Number(f.lng)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return
+  map.setView([lat, lng], f.zoom || Math.max(map.getZoom(), 12), { animate: true })
+})
 watch(() => props.center, () => { if (map) map.setView(props.center, props.zoom) })
 watch(() => props.zoom, (z) => { if (map) map.setView(map.getCenter(), z) })
 

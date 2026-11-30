@@ -167,11 +167,11 @@ export function tagType(tone) {
 
 // ---------- 演示权限（原型用页面对象表达，不做真实鉴权） ----------
 export const ROLES = [
-  { value: 'duty', label: '值守人员', perms: { archiveEdit: false, createStation: false, repair: false, review: false, resolveConflict: false, replay: true, exportHistory: false } },
-  { value: 'operator', label: '数据经办人员', perms: { archiveEdit: true, createStation: true, repair: true, review: false, resolveConflict: true, replay: true, exportHistory: true } },
-  { value: 'reviewer', label: '质量复核人员', perms: { archiveEdit: false, createStation: false, repair: false, review: true, resolveConflict: false, replay: false, exportHistory: true } },
-  { value: 'maintainer', label: '维护人员', perms: { archiveEdit: true, createStation: false, repair: false, review: false, resolveConflict: false, replay: false, exportHistory: false } },
-  { value: 'consumer', label: '数据消费方', perms: { archiveEdit: false, createStation: false, repair: false, review: false, resolveConflict: false, replay: false, exportHistory: true } }
+  { value: 'duty', label: '值守人员', perms: { archiveEdit: false, createStation: false, repair: false, review: false, resolveConflict: false, replay: true, exportHistory: false, alarmAck: true } },
+  { value: 'operator', label: '数据经办人员', perms: { archiveEdit: true, createStation: true, repair: true, review: false, resolveConflict: true, replay: true, exportHistory: true, alarmAck: true } },
+  { value: 'reviewer', label: '质量复核人员', perms: { archiveEdit: false, createStation: false, repair: false, review: true, resolveConflict: false, replay: false, exportHistory: true, alarmAck: false } },
+  { value: 'maintainer', label: '维护人员', perms: { archiveEdit: true, createStation: false, repair: false, review: false, resolveConflict: false, replay: false, exportHistory: false, alarmAck: false } },
+  { value: 'consumer', label: '数据消费方', perms: { archiveEdit: false, createStation: false, repair: false, review: false, resolveConflict: false, replay: false, exportHistory: false, alarmAck: false } }
 ]
 export const permState = reactive({ role: 'operator' })
 export function currentRole() { return ROLES.find((r) => r.value === permState.role) || ROLES[1] }

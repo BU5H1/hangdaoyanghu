@@ -176,6 +176,7 @@ java -jar maintenance.jar --spring.profiles.active=prod
 - 组件：`frontend/src/components/StationTrend.vue`（自绘 SVG 趋势图：实测实心圆 / 补回方点 / 估算空心虚线 / 候选菱形 / 缺口阴影，缺测不连线）；`SurveyMap.vue` 增加告警角标 `badge`。
 - 验证：`vite build` 通过；上述 9 条路由用无头 Chrome 截图自测，控制台 0 错误、0 页面异常（截图在 `_shots/st-*.png`，按 `.gitignore` 不入库）。
 - 取舍：演示数据为本地 mock，未接真实站点接口；视频为「视频播放演示」占位，未接真实流；权限用页面内角色下拉模拟（`permState.role`），未接登录态权限。
+- 查漏补缺（同日第二轮，按七段验收说明逐项核对后修补）：① 趋势图 `@click="onPick"` 从未绑定，点图高亮行 / 点候选全部失效，已补（`components/StationTrend.vue`）；② 趋势新增 `datumChanges` 分段能力，基准变更处断线并标虚线与标签，无变更时如实提示「本区间基准未变更，趋势不分段」；③ `SurveyMap` 新增 `focus` 属性，名录「地图定位」可把地图飞到该站（`StationManageView` 用 `locateTarget={id, at}` 保证重复点击也触发）；④ 地图与列表按站点 id 双向联动并滚动定位（原按站名文本前缀匹配，标签截断会错），地图页脚补授权范围说明；⑤ 视频回放左侧站点改为可选下拉，切站保留回放页签；⑥ 告警确认 / 登记说明按角色开关（`ROLES[].alarmAck`：值守、数据经办可操作），无权限时按钮禁用并给文字说明，页头新增「演示权限」角色下拉；⑦ 设备展开的通道表按层位分组，同一层位的流速与流向成组展示（单位、基准仍按各自通道）；⑧ 名录页头权限下拉与抽屉样式微调。验证：`vite build` 通过，五条交互（点行定位 / 点图高亮 / 切站 / 地图定位跳转 / 角色切换后按钮禁用）均用无头 Chrome eval 断言通过，截图 `_shots/st-map-pan.png`、`st-hist-hl.png`、`st-alarm-perm.png`、`st-layer.png`。
 
 ## 左侧菜单
 

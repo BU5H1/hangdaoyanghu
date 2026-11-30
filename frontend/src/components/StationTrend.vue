@@ -1,6 +1,6 @@
 <template>
   <div ref="host" class="trend-host">
-    <svg v-if="w > 0" :width="w" :height="height" class="trend-svg">
+    <svg v-if="w > 0" :width="w" :height="height" class="trend-svg" @click="onPick">
       <g v-for="(t, i) in yTicks" :key="'y' + i">
         <line :x1="pad.l" :x2="w - pad.r" :y1="t.y" :y2="t.y" class="grid" />
         <text :x="pad.l - 8" :y="t.y + 4" text-anchor="end" class="ax">{{ t.v }}</text>
@@ -19,6 +19,11 @@
         class="gap-band"
       />
       <text v-if="gapRect" :x="gapRect.x + gapRect.w / 2" :y="pad.t + 12" text-anchor="middle" class="gap-label">缺口区间</text>
+
+      <g v-for="(d, i) in datumLines" :key="'dm' + i">
+        <line :x1="d.x" :x2="d.x" :y1="pad.t" :y2="height - pad.b" class="datum-line" />
+        <text :x="d.x + 4" :y="height - pad.b - 6" class="datum-label">{{ d.label }}</text>
+      </g>
 
       <polyline
         v-for="(seg, i) in segments"
@@ -78,7 +83,9 @@ const props = defineProps({
   unit: { type: String, default: '' },
   height: { type: Number, default: 252 },
   showLegend: { type: Boolean, default: true },
-  selectedAt: { type: Number, default: 0 }
+  selectedAt: { type: Number, default: 0 },
+  // 基准变更点：[{ at, from, to }]；有变更时在变更时刻断开折线并标注，避免跨基准连线
+  datumChanges: { type: Array, default: () => [] }
 })
 const emit = defineEmits(['pick'])
 
@@ -165,6 +172,11 @@ const gapRect = computed(() => {
   return { x: x1, w: Math.max(2, x2 - x1) }
 })
 
+const datumLines = computed(() => (props.datumChanges || []).map((d) => ({
+  x: px(d.at),
+  label: '基准变更 ' + (d.from || '—') + ' → ' + (d.to || '—')
+})))
+
 const segStep = computed(() => {
   const list = rows.value
   if (list.length < 2) return 0
@@ -184,6 +196,7 @@ const segments = computed(() => {
     const b = list[i]
     if (step > 0 && b.at - a.at > step * 1.6) continue
     if (props.gap && a.at < props.gap.endAt && b.at > props.gap.startAt) continue
+    if ((props.datumChanges || []).some((d) => a.at < d.at && b.at >= d.at)) continue
     const estimated = a.quality === 'estimated' || b.quality === 'estimated'
     out.push({
       points: px(a.at) + ',' + py(a.adoptedValue) + ' ' + px(b.at) + ',' + py(b.adoptedValue),
@@ -240,6 +253,8 @@ function onPick(ev) {
 .line.dashed { stroke: #d9930b; stroke-dasharray: 5 4; }
 .gap-band { fill: rgba(224, 74, 74, 0.09); stroke: rgba(224, 74, 74, 0.35); stroke-dasharray: 4 3; }
 .gap-label { fill: #c94b4b; font-size: 11px; }
+.datum-line { stroke: #7a4fd0; stroke-width: 1; stroke-dasharray: 3 3; }
+.datum-label { fill: #7a4fd0; font-size: 10px; }
 .pt { cursor: pointer; }
 .hl { stroke: #1f5fc0; stroke-width: 1.6; }
 .cand { fill: none; stroke: #d9930b; stroke-width: 1.6; }

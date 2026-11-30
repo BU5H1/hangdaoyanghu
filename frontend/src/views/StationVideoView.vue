@@ -118,7 +118,12 @@
         <aside class="panel side-left">
           <div class="side-sec">
             <div class="sec-label">站点</div>
-            <div class="st-name">{{ station.name }}</div>
+            <el-select :model-value="stationId" size="small" style="width: 100%" @change="switchStation">
+              <el-option v-for="s in videoStations" :key="s.id" :label="s.name" :value="s.id">
+                <span>{{ s.name }}</span>
+                <span class="opt-id mono">{{ s.id }}</span>
+              </el-option>
+            </el-select>
             <div class="st-meta mono">{{ station.id }} · {{ station.mileage }}</div>
             <div class="st-meta">{{ station.channelName }}</div>
             <div class="st-meta">维护单位 {{ station.maintenanceOrg }}</div>
@@ -425,7 +430,7 @@ import {
 } from '@element-plus/icons-vue'
 import {
   DAY, MIN, ROLES, SAMPLE_TAG, TONE, TODAY, at, can, channelsOf, devicesOf,
-  dictLabel, dictTone, fmtRel, fmtTime, permState, stationById, tagType
+  STATIONS, dictLabel, dictTone, fmtRel, fmtTime, permState, stationById, tagType
 } from '../mock/station-ops'
 import {
   ACCESS_LOGS, CAMERAS, RECENT_DAYS, SEARCH_BOUNDS, TAG_CATEGORIES, addAccessLog,
@@ -444,6 +449,12 @@ const router = useRouter()
 const stationId = computed(() => String(route.params.stationId || 'ST-HK-007'))
 const station = computed(() => stationById(stationId.value))
 const isVideoStation = computed(() => !!station.value && station.value.type === 'video')
+// §6 回放页左侧可选站点：只在视频监控点之间切换
+const videoStations = computed(() => STATIONS.filter((s) => s.type === 'video'))
+function switchStation(id) {
+  if (!id || id === stationId.value) return
+  router.replace({ path: '/station-video/' + id, query: tab.value === 'replay' ? { tab: 'replay' } : {} })
+}
 const stationTypeText = computed(() => {
   if (!station.value) return '—'
   return station.value.type === 'video' ? '视频监控点' : '非视频监控点'
@@ -1062,6 +1073,7 @@ onBeforeUnmount(() => {
 .sec-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; font-size: 12px; color: #7a8798; }
 .sec-label .el-icon { vertical-align: -2px; margin-right: 3px; }
 .st-name { font-size: 13px; font-weight: 600; color: #22324a; line-height: 1.4; }
+.opt-id { float: right; color: #8a99ad; font-size: 11px; }
 .st-meta { margin-top: 3px; font-size: 12px; color: #6b7c92; line-height: 1.5; }
 
 .cam-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px; padding: 7px 8px; background: #fbfdff; border: 1px solid #edf2f9; border-radius: 5px; cursor: pointer; }

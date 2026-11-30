@@ -163,8 +163,9 @@
         </div>
 
         <div class="d-acts">
-          <el-button type="primary" :disabled="cur.handleStatus === 'acknowledged'" @click="acknowledge">确认</el-button>
-          <el-button @click="noteVisible = true">登记说明</el-button>
+          <el-button type="primary" :disabled="cur.handleStatus === 'acknowledged' || !can('alarmAck')" @click="acknowledge">确认</el-button>
+          <el-button :disabled="!can('alarmAck')" @click="noteVisible = true">登记说明</el-button>
+          <span v-if="!can('alarmAck')" class="muted ack-tip">当前角色无告警处置权限，仅可查看与核查</span>
           <el-button v-if="cur.type === 'dataMissing'" :disabled="!cur.gapId" @click="gotoGap(cur)">查看缺口</el-button>
           <span class="sp" />
           <el-alert
@@ -195,7 +196,7 @@ import { computed, reactive, ref } from 'vue'
 import { RefreshLeft, Search } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import {
-  ALARMS, DICTS, SAMPLE_TAG, STATIONS, alarmById, dictLabel, dictTone, fmtTime, num, stationById, tagType
+  ALARMS, DICTS, SAMPLE_TAG, STATIONS, alarmById, can, dictLabel, dictTone, fmtTime, num, stationById, tagType
 } from '../../mock/station-ops'
 
 const q = reactive({ area: '', stationId: '', type: '', handleStatus: '' })
@@ -265,6 +266,7 @@ function gotoGap(row) {
 .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; padding: 3px 0; color: #5a6b82; }
 .kv b { color: #1f3550; font-weight: 500; }
 .d-acts { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.d-acts .ack-tip { font-size: 12px; color: #8a99ad; }
 .d-acts :deep(.el-button) { margin-left: 0; }
 .recover-tip { max-width: 380px; margin-left: 0; }
 </style>
