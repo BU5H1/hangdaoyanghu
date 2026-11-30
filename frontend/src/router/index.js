@@ -8,7 +8,7 @@ const SHIP_GROUP_KEYS = ['biz_vessel', 'shp_realtime_status', 'shp_track',
 // 已在侧栏下线的分组：模块仍留在 modules.js（生成器产物），这里按分组名跳过路由。
 const REMOVED_GROUPS = ['航标遥控遥测']
 // 用定制页面替换通用 ListView 的模块；路由在下方手写。
-const CUSTOM_KEYS = ['mro_hazard_kb', 'mro_safety_ledger', 'mro_dredge_efficiency', 'mro_tech_status_eval']
+const CUSTOM_KEYS = ['mro_hazard_kb', 'mro_safety_ledger', 'mro_dredge_efficiency', 'mro_tech_status_eval', 'mro_maint_plan', 'mro_spare_part_forecast', 'mro_lifecycle', 'mro_energy', 'mro_repair_forecast']
 
 const moduleRoutes = modules
   .filter((m) => REMOVED_GROUPS.indexOf(m.group) < 0 && CUSTOM_KEYS.indexOf(m.key) < 0)
@@ -121,6 +121,36 @@ const routes = [
         name: 'mroTechStatusEval',
         component: () => import('../views/TechStatusEvalView.vue'),
         meta: { moduleKey: 'mro_tech_status_eval', title: '船舶技术状态评估', group: '船舶智能机务管理', ownCrumb: true }
+      },
+      {
+        path: 'mro_maint_plan',
+        name: 'mroMaintPlanOpt',
+        component: () => import('../views/MaintPlanOptView.vue'),
+        meta: { moduleKey: 'mro_maint_plan', title: '维保计划优化', group: '船舶智能机务管理', ownCrumb: true }
+      },
+      {
+        path: 'mro_spare_part_forecast',
+        name: 'mroSparePartForecast',
+        component: () => import('../views/SpareForecastView.vue'),
+        meta: { moduleKey: 'mro_spare_part_forecast', title: '备件消耗预测', group: '船舶智能机务管理', ownCrumb: true }
+      },
+      {
+        path: 'mro_lifecycle',
+        name: 'mroLifecycleLedger',
+        component: () => import('../views/LifecycleLedgerView.vue'),
+        meta: { moduleKey: 'mro_lifecycle', title: '船舶机务生命周期台账', group: '船舶智能机务管理', ownCrumb: true }
+      },
+      {
+        path: 'mro_energy',
+        name: 'mroEnergyAnalysis',
+        component: () => import('../views/EnergyAnalysisView.vue'),
+        meta: { moduleKey: 'mro_energy', title: '船舶能耗分析与对标', group: '船舶智能机务管理', ownCrumb: true }
+      },
+      {
+        path: 'mro_repair_forecast',
+        name: 'mroRepairForecast',
+        component: () => import('../views/RepairForecastView.vue'),
+        meta: { moduleKey: 'mro_repair_forecast', title: '维修技改预测分析', group: '船舶智能机务管理', ownCrumb: true }
       },
       {
         path: 'station-manage',

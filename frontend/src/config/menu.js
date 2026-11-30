@@ -21,7 +21,6 @@ const GROUP_ICONS = {
 
 const EXTRA = {
   '船舶智能机务管理': [
-    { title: '机务总览', path: '/mro-overview' },
     { title: '安全检查台账', path: '/mro_safety_ledger' }
   ],
   '养护物资管理': [{ title: '物资总览', path: '/mat-overview' }],
@@ -39,7 +38,10 @@ const HIDDEN = ['plan_project_lib_item', 'spec_project_node', 'spec_project_mont
   'routine_month', 'patrol_record', 'patrol_track', 'scale_plan_detail', 'em_spare_record',
   'hb_terminal',
   // 安全检查模板 / 单 / 项 已并入「安全检查台账」（/mro_safety_ledger），侧栏不再单独出现
-  'mro_check_tpl', 'mro_safety_check', 'mro_safety_check_item']
+  'mro_check_tpl', 'mro_safety_check', 'mro_safety_check_item',
+  // 「船舶智能机务管理」下原通用 CRUD 页（机务总览 / 船舶设备档案 / 故障记录 / 维保项目配置 / 能耗标杆）
+  // 已由定制页取代，侧栏不再出现（路由保留，直接访问仍可打开）
+  'mro_device', 'mro_fault', 'mro_maint_item', 'mro_energy_benchmark']
 
 // 已从侧栏整体下线的业务分组（连同其子页面与路由一起移除）。
 // 「航标遥控遥测」的 5 个模块仍留在 modules.js（生成器产物，不手改），
@@ -51,16 +53,22 @@ const REMOVED_GROUPS = ['航标遥控遥测']
 const TITLE_OVERRIDE = {
   mro_dredge_efficiency: '挖泥船作业效率分析',
   // 业务已于 2026-11-30 将「技术状态评估」改为「船舶技术状态评估」，同样只在菜单层覆盖
-  mro_tech_status_eval: '船舶技术状态评估'
+  mro_tech_status_eval: '船舶技术状态评估',
+  // 业务将「维保保养计划」改为「维保计划优化」（原通用 CRUD 页已换成定制页）
+  mro_maint_plan: '维保计划优化',
+  // 业务将「机务全生命周期」改为「船舶机务生命周期台账」（原通用 CRUD 页已换成定制页）
+  mro_lifecycle: '船舶机务生命周期台账',
+  // 业务将「船舶能耗记录」改为「船舶能耗分析与对标」（原通用 CRUD 页已换成定制页）
+  mro_energy: '船舶能耗分析与对标',
+  // 业务将「维修技改建议」改为「维修技改预测分析」（原通用 CRUD 页已换成定制页）
+  mro_repair_forecast: '维修技改预测分析'
 }
 
 const SUB_ORDER = {
   // 船舶智能机务管理：不再折叠子分组；隐患知识库 / 安全检查台账 / 挖泥船作业效率分析 / 船舶技术状态评估排前四位
   '船舶智能机务管理': [
-    '/mro_hazard_kb', '/mro_safety_ledger', '/mro_dredge_efficiency', '/mro_tech_status_eval',
-    '/mro-overview', '/mro_device', '/mro_lifecycle', '/mro_fault',
-    '/mro_maint_item', '/mro_maint_plan', '/mro_spare_part_forecast',
-    '/mro_energy', '/mro_energy_benchmark', '/mro_repair_forecast'
+    '/mro_hazard_kb', '/mro_safety_ledger', '/mro_dredge_efficiency', '/mro_tech_status_eval', '/mro_maint_plan',
+    '/mro_spare_part_forecast', '/mro_lifecycle', '/mro_energy', '/mro_repair_forecast'
   ],
   '基础数据管理': [
     '/biz_channel', '/biz_anchorage',
