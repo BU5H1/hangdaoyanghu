@@ -139,6 +139,12 @@ const routes = [
         meta: { title: '物资查询统计', group: '养护物资管理', ownCrumb: true }
       },
       {
+        path: 'mat_purchase',
+        name: 'matPurchase',
+        component: () => import('../views/MatPurchaseView.vue'),
+        meta: { title: '采购申请审批', group: '养护物资管理', ownCrumb: true }
+      },
+      {
         path: 'terminal-devices',
         name: 'terminalDevices',
         component: () => import('../views/TerminalListView.vue'),
