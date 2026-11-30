@@ -56,17 +56,19 @@ const TITLE_OVERRIDE = {
   // 业务将「机务全生命周期」改为「船舶机务生命周期台账」（原通用 CRUD 页已换成定制页）
   mro_lifecycle: '船舶机务生命周期台账',
   // 业务将「船舶能耗记录」改为「船舶能耗分析与对标」（原通用 CRUD 页已换成定制页）
-  mro_energy: '船舶能耗分析与对标'
+  mro_energy: '船舶能耗分析与对标',
+  // 业务将「维修技改建议」改为「维修技改预测分析」（原通用 CRUD 页已换成定制页）
+  mro_repair_forecast: '维修技改预测分析'
 }
 
 const SUB_ORDER = {
   // 船舶智能机务管理：不再折叠子分组；隐患知识库 / 安全检查台账 / 挖泥船作业效率分析 / 船舶技术状态评估排前四位
   '船舶智能机务管理': [
     '/mro_hazard_kb', '/mro_safety_ledger', '/mro_dredge_efficiency', '/mro_tech_status_eval', '/mro_maint_plan',
-    '/mro_spare_part_forecast', '/mro_lifecycle', '/mro_energy',
+    '/mro_spare_part_forecast', '/mro_lifecycle', '/mro_energy', '/mro_repair_forecast',
     '/mro-overview', '/mro_device', '/mro_fault',
     '/mro_maint_item',
-    '/mro_energy_benchmark', '/mro_repair_forecast'
+    '/mro_energy_benchmark'
   ],
   '基础数据管理': [
     '/biz_channel', '/biz_anchorage',
