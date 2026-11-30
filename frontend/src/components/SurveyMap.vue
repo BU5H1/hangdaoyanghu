@@ -90,6 +90,8 @@ function draw() {
     const icon = L.divIcon({
       className: 'sm-icon',
       html: `<div class="sm-wrap${m.selected ? ' sel' : ''}">${shapeHtml(m)}${
+        m.badge ? `<span class="sm-badge" style="background:${m.badgeColor || TONE_COLOR.bad}">${m.badge}</span>` : ''
+      }${
         m.label ? `<span class="sm-label" style="border-color:${m.color || TONE_COLOR[m.tone || 'info']}">${m.label}</span>` : ''
       }</div>`,
       iconSize: [0, 0]
@@ -182,5 +184,10 @@ onBeforeUnmount(() => {
   position: absolute; left: 12px; top: -9px; white-space: nowrap;
   font-size: 11px; line-height: 16px; padding: 0 5px; color: #fff;
   background: rgba(24, 69, 160, .82); border-radius: 3px;
+}
+:deep(.sm-badge) {
+  position: absolute; right: -10px; top: -12px; min-width: 15px; height: 15px;
+  border-radius: 8px; color: #fff; font-size: 11px; line-height: 15px; text-align: center;
+  padding: 0 3px; box-shadow: 0 0 0 1px #fff; font-weight: 700;
 }
 </style>
