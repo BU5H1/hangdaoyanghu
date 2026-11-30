@@ -8,7 +8,7 @@ const SHIP_GROUP_KEYS = ['biz_vessel', 'shp_realtime_status', 'shp_track',
 // 已在侧栏下线的分组：模块仍留在 modules.js（生成器产物），这里按分组名跳过路由。
 const REMOVED_GROUPS = ['航标遥控遥测']
 // 用定制页面替换通用 ListView 的模块；路由在下方手写。
-const CUSTOM_KEYS = ['mro_hazard_kb', 'mro_safety_ledger', 'mro_dredge_efficiency']
+const CUSTOM_KEYS = ['mro_hazard_kb', 'mro_safety_ledger', 'mro_dredge_efficiency', 'mat_material']
 
 const moduleRoutes = modules
   .filter((m) => REMOVED_GROUPS.indexOf(m.group) < 0 && CUSTOM_KEYS.indexOf(m.key) < 0)
@@ -115,6 +115,12 @@ const routes = [
         name: 'mroDredgeEfficiency',
         component: () => import('../views/DredgeEfficiencyView.vue'),
         meta: { moduleKey: 'mro_dredge_efficiency', title: '挖泥船作业效率分析', group: '船舶智能机务管理', ownCrumb: true }
+      },
+      {
+        path: 'mat_material',
+        name: 'matLedger',
+        component: () => import('../views/MatLedgerView.vue'),
+        meta: { moduleKey: 'mat_material', title: '物资器材台账', group: '养护物资管理', ownCrumb: true }
       },
       { path: 'mat-overview', name: 'matOverview', component: () => import('../views/MatOverviewView.vue'), meta: { title: '物资总览', group: '养护物资管理' } },
       {

@@ -24,3 +24,7 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# 本机调试产物（vite 本地配置、探针脚本）
+_tmp/
+frontend/.tmp/

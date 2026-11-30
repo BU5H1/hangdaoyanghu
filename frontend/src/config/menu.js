@@ -47,8 +47,10 @@ const REMOVED_GROUPS = ['航标遥控遥测']
 
 // 侧栏标题覆盖：modules.js 是生成器产物（cn 仍为「挖泥作业统计」），
 // 业务已于 2026-11-30 改名为「挖泥船作业效率分析」，只在菜单层覆盖。
+// 「物资品规档案」同步改名为「物资器材台账」（页面已改为定制台账页 /mat_material）。
 const TITLE_OVERRIDE = {
-  mro_dredge_efficiency: '挖泥船作业效率分析'
+  mro_dredge_efficiency: '挖泥船作业效率分析',
+  mat_material: '物资器材台账'
 }
 
 const SUB_ORDER = {
@@ -59,6 +61,17 @@ const SUB_ORDER = {
     '/mro_maint_item', '/mro_maint_plan', '/mro_spare_part_forecast',
     '/mro_tech_status_eval', '/mro_energy', '/mro_energy_benchmark', '/mro_repair_forecast'
   ],
+  // 养护物资管理：取消「台账与库存 / 采购与领用 / 出库核销与盘点 / 预测、异常与成本」
+  // 四个折叠子分组，全部平铺；物资器材台账排第一，物资总览其后。
+  '养护物资管理': [
+    '/mat_material', '/mat-overview', '/mat_category', '/mat_batch', '/mat_instance',
+    '/mat_stock', '/mat_stock_flow', '/mat_inbound',
+    '/mat_purchase_apply', '/mat_purchase_apply_item', '/mat_requisition',
+    '/mat_requisition_item', '/mat_requisition_audit',
+    '/mat_outbound', '/mat_consume_writeoff',
+    '/mat_inventory_check', '/mat_inventory_check_item',
+    '/mat_demand_forecast', '/mat_abnormal_usage', '/mat_cost_stat', '/mat_alert'
+  ],
   '基础数据管理': [
     '/biz_channel', '/biz_anchorage',
     '/biz_regulation', '/biz_service_area', '/biz_lock_area',
@@ -67,12 +80,6 @@ const SUB_ORDER = {
 }
 
 const NEST = {
-  '养护物资管理': [
-    { title: '台账与库存', paths: ['/mat_material', '/mat_category', '/mat_batch', '/mat_instance', '/mat_stock', '/mat_stock_flow', '/mat_inbound'] },
-    { title: '采购与领用', paths: ['/mat_purchase_apply', '/mat_purchase_apply_item', '/mat_requisition', '/mat_requisition_item', '/mat_requisition_audit'] },
-    { title: '出库核销与盘点', paths: ['/mat_outbound', '/mat_consume_writeoff', '/mat_inventory_check', '/mat_inventory_check_item'] },
-    { title: '预测、异常与成本', paths: ['/mat_demand_forecast', '/mat_abnormal_usage', '/mat_cost_stat', '/mat_alert'] }
-  ],
   '养护计划管理': [
     { title: '专项养护计划', paths: ['/plan_project_lib', '/plan_year_key'] },
     { title: '例行养护计划', paths: ['/plan_budget', '/plan_patrol', '/plan_patrol_timed'] }
