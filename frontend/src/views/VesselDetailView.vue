@@ -623,7 +623,7 @@ function goEdit() {
   router.push('/biz_vessel/' + vessel.value.id + '/edit')
 }
 function openRealtime() {
-  router.push({ path: '/shp_realtime_status', query: { shipName: vessel.value.name } })
+  router.push({ path: '/vessel-map', query: { shipName: vessel.value.name } })
 }
 function openTrack(row) {
   if (row.link) router.push(row.link)

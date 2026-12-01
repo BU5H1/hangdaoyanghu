@@ -1,7 +1,6 @@
 import { modules, groups } from './modules'
 
 const GROUP_ICONS = {
-  '基础数据管理': 'DataBoard',
   '航标管理': 'Aim',
   '工作船舶管理': 'Compass',
   '航标遥控遥测': 'Odometer',
@@ -24,7 +23,6 @@ const EXTRA = {
   '船舶智能机务管理': [
     { title: '安全检查台账', path: '/mro_safety_ledger' }
   ],
-  '统计分析': [{ title: '养护统计报表', path: '/report' }],
   '养护专题图': [
     { title: '养护尺度专题图', path: '/thematic/scale' },
     { title: '专项养护项目专题图', path: '/thematic/project' },
@@ -48,9 +46,14 @@ const HIDDEN = ['plan_project_lib_item', 'spec_project_node', 'spec_project_mont
   'mro_device', 'mro_fault', 'mro_maint_item', 'mro_energy_benchmark']
 
 // 已从侧栏整体下线的业务分组（连同其子页面与路由一起移除）。
+// 「基础数据管理」整组（航道 / 锚地 / 规程 / 服务区 / 船闸 / 信号 / 养护记录）已于 2026-12-01 下线；
+// 同日再次整组下线：养护计划管理 / 专项养护管理 / 例行养护管理 / 航道养护尺度管理 /
+// 养护技术核查 / 应急抢通 / 养护知识库 / 统计分析（连同其子页面与路由）。
+// 其下 biz_beacon / biz_vessel 已分别迁入航标管理与工作船舶管理。
 // 「航标遥控遥测」的 5 个模块仍留在 modules.js（生成器产物，不手改），
 // 这里按分组名过滤掉，路由侧同步过滤，避免菜单与路由不一致。
-const REMOVED_GROUPS = ['航标遥控遥测']
+const REMOVED_GROUPS = ['基础数据管理', '航标遥控遥测', '养护计划管理', '专项养护管理', '例行养护管理',
+  '航道养护尺度管理', '养护技术核查', '应急抢通', '养护知识库', '统计分析']
 
 // 侧栏标题覆盖：modules.js 是生成器产物（cn 仍为「挖泥作业统计」），
 // 业务已于 2026-11-30 改名为「挖泥船作业效率分析」，只在菜单层覆盖。
@@ -75,11 +78,6 @@ const SUB_ORDER = {
   '船舶智能机务管理': [
     '/mro_hazard_kb', '/mro_safety_ledger', '/mro_dredge_efficiency', '/mro_tech_status_eval', '/mro_maint_plan',
     '/mro_spare_part_forecast', '/mro_lifecycle', '/mro_energy', '/mro_repair_forecast'
-  ],
-  '基础数据管理': [
-    '/biz_channel', '/biz_anchorage',
-    '/biz_regulation', '/biz_service_area', '/biz_lock_area',
-    '/biz_signal', '/biz_maintain_record'
   ]
 }
 
@@ -104,12 +102,8 @@ const EXTRA_AFTER = {
   ]
 }
 
-const NEST = {
-  '养护计划管理': [
-    { title: '专项养护计划', paths: ['/plan_project_lib', '/plan_year_key'] },
-    { title: '例行养护计划', paths: ['/plan_budget', '/plan_patrol', '/plan_patrol_timed'] }
-  ]
-}
+// 原「养护计划管理」二级折叠（专项养护计划 / 例行养护计划）随该分组下线，NEST 暂空。
+const NEST = {}
 
 function nestChildren(group, children) {
   const defs = NEST[group]
@@ -144,12 +138,13 @@ function sortChildren(group, children) {
 }
 
 // 航标管理：由原「航标基础信息」页签（航标信息 / 终端设备 / 绑定配置 / 预警处置 /
-// 养护作业 / 航标更换）与「航标一张图」拆分而来，提升为与「基础数据管理」同级的一级菜单。
+// 养护作业 / 航标更换）与地图页拆分而来的一级菜单。
 // 航标信息（/biz_beacon）从基础数据管理迁入；子项顺序即侧栏顺序。
+// 原「航标一张图」已改名为「台账地图联动」，并下移到「航标信息」之后。
 const BEACON_GROUP = '航标管理'
 const BEACON_CHILDREN = [
-  { title: '航标一张图', path: '/onemap' },
   { title: '航标信息', path: '/biz_beacon' },
+  { title: '台账地图联动', path: '/onemap' },
   { title: '终端设备', path: '/terminal-devices' },
   { title: '绑定配置', path: '/terminal-bindings' },
   { title: '运行监测', path: '/terminal-monitor' },
@@ -158,18 +153,14 @@ const BEACON_CHILDREN = [
   { title: '航标更换', path: '/replacements' }
 ]
 
-// 工作船舶管理：船舶功能相关页面从「基础数据管理」迁出，提升为与「航标管理」同级的
-// 一级菜单（实时动态与围栏 / 船舶档案 / 实时状态 / 轨迹 / 定位终端 / 电子围栏 / 围栏告警）。
+// 工作船舶管理：船舶功能相关页面从「基础数据管理」迁出的一级菜单。
+// 「船舶实时状态 / 船舶轨迹 / 船舶定位终端 / 电子围栏 / 围栏告警」页面已下线，
+// 定位、轨迹与围栏能力统一并入「实时动态与围栏」；该页下移到「工作船舶查询统计」之后。
 const SHIP_GROUP = '工作船舶管理'
 const SHIP_CHILDREN = [
-  { title: '实时动态与围栏', path: '/vessel-map' },
   { title: '船舶档案', path: '/biz_vessel' },
   { title: '工作船舶查询统计', path: '/vessel-query-stats' },
-  { title: '船舶实时状态', path: '/shp_realtime_status' },
-  { title: '船舶轨迹', path: '/shp_track' },
-  { title: '船舶定位终端', path: '/shp_position_terminal' },
-  { title: '电子围栏', path: '/shp_geofence' },
-  { title: '围栏告警', path: '/shp_geofence_alarm' }
+  { title: '实时动态与围栏', path: '/vessel-map' }
 ]
 const SHIP_KEYS = SHIP_CHILDREN.map((c) => c.path.slice(1))
 
@@ -190,13 +181,13 @@ const baseGroups = groups
   })
   .filter((g) => g.children.length)
 
-const beaconAnchor = baseGroups.findIndex((g) => g.title === '基础数据管理')
-baseGroups.splice(beaconAnchor < 0 ? 0 : beaconAnchor + 1, 0, {
+// 「基础数据管理」整组下线后，航标管理与工作船舶管理固定占据侧栏最前两位。
+baseGroups.unshift({
   title: BEACON_GROUP,
   icon: GROUP_ICONS[BEACON_GROUP] || 'Menu',
   children: BEACON_CHILDREN
 })
-baseGroups.splice(beaconAnchor < 0 ? 1 : beaconAnchor + 2, 0, {
+baseGroups.splice(1, 0, {
   title: SHIP_GROUP,
   icon: GROUP_ICONS[SHIP_GROUP] || 'Menu',
   children: SHIP_CHILDREN
@@ -209,14 +200,15 @@ const STATION_CHILDREN = [
   { title: '监测站点管理', path: '/station-manage' },
   { title: '监测数据断线补录', path: '/station-gap' }
 ]
-const stationAnchor = baseGroups.findIndex((g) => g.title === '航道养护尺度管理')
+// 2026-12-01 起「监测站点管理」上移到「船舶智能机务管理」之后。
+const stationAnchor = baseGroups.findIndex((g) => g.title === '船舶智能机务管理')
 baseGroups.splice(stationAnchor < 0 ? baseGroups.length : stationAnchor + 1, 0, {
   title: STATION_GROUP,
   icon: GROUP_ICONS[STATION_GROUP] || 'Monitor',
   children: STATION_CHILDREN
 })
 
-// 航道养护尺度预警管理：5.2.1.6 新增的一级菜单，位于「航道养护尺度管理」之后。
+// 航道养护尺度预警管理：5.2.1.6 新增的一级菜单；原「航道养护尺度管理」下线后，尺度业务由这一组承接。
 // 六个页面分别对应尺度台账、探测成果核查、预警监控、保证率统计、联动处置与阈值配置。
 const SCALE_WARN_GROUP = '航道养护尺度预警管理'
 const SCALE_WARN_CHILDREN = [
@@ -227,7 +219,7 @@ const SCALE_WARN_CHILDREN = [
   { title: '预警联动处置', path: '/scale/disposal' },
   { title: '预警阈值配置', path: '/scale/threshold' }
 ]
-const scaleWarnAnchor = baseGroups.findIndex((g) => g.title === '航道养护尺度管理')
+const scaleWarnAnchor = baseGroups.findIndex((g) => g.title === '养护物资管理')
 baseGroups.splice(scaleWarnAnchor < 0 ? baseGroups.length : scaleWarnAnchor + 1, 0, {
   title: SCALE_WARN_GROUP,
   icon: GROUP_ICONS[SCALE_WARN_GROUP] || 'BellFilled',

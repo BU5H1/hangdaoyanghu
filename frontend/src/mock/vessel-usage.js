@@ -105,7 +105,7 @@ export function buildUsage(vessel, points, maintainRecords, range) {
       operator: meta.operator || '',
       purpose: meta.purpose || '航道巡检',
       source: '定位轨迹',
-      link: { path: '/shp_track', query: { shipName: vessel.name } },
+      link: { path: '/vessel-map', query: { shipName: vessel.name } },
       missing,
       points: list.length
     })
