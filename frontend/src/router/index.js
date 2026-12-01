@@ -243,6 +243,42 @@ const routes = [
         component: () => import('../views/ReplacementDetailView.vue'),
         meta: { title: '更换单详情', group: '航标管理', parent: '航标更换' }
       },
+      {
+        path: 'scale/base',
+        name: 'scaleBase',
+        component: () => import('../views/ScaleBaseLedgerView.vue'),
+        meta: { title: '航道基础属性库', group: '航道养护尺度预警管理', ownCrumb: true }
+      },
+      {
+        path: 'scale/survey',
+        name: 'scaleSurvey',
+        component: () => import('../views/ScaleSurveyView.vue'),
+        meta: { title: '尺度探测成果', group: '航道养护尺度预警管理', ownCrumb: true }
+      },
+      {
+        path: 'scale/alarm',
+        name: 'scaleAlarm',
+        component: () => import('../views/ScaleAlarmView.vue'),
+        meta: { title: '尺度预警监控', group: '航道养护尺度预警管理', ownCrumb: true }
+      },
+      {
+        path: 'scale/guarantee',
+        name: 'scaleGuarantee',
+        component: () => import('../views/ScaleGuaranteeView.vue'),
+        meta: { title: '保证率统计和排名', group: '航道养护尺度预警管理', ownCrumb: true }
+      },
+      {
+        path: 'scale/disposal',
+        name: 'scaleDisposal',
+        component: () => import('../views/ScaleDisposalView.vue'),
+        meta: { title: '预警联动处置', group: '航道养护尺度预警管理', ownCrumb: true }
+      },
+      {
+        path: 'scale/threshold',
+        name: 'scaleThreshold',
+        component: () => import('../views/ScaleThresholdView.vue'),
+        meta: { title: '预警阈值配置', group: '航道养护尺度预警管理', ownCrumb: true }
+      },
       ...moduleRoutes
     ]
   },
