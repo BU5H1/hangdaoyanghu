@@ -330,4 +330,25 @@ router.beforeEach((to) => {
   return true
 })
 
+// 懒加载路由的 chunk 在重新构建后会被替换：旧标签页点到新菜单时，
+// 浏览器请求的旧 hash 资源已不存在。这里自动重载一次换到新构建，
+// 短时间内重复失败则显示提示卡（index.html 的 __pageFail）。
+const CHUNK_ERROR = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError|Loading chunk/i
+router.onError((err, to) => {
+  const msg = String((err && err.message) || err)
+  console.error('[router-error]', msg)
+  if (CHUNK_ERROR.test(msg)) {
+    const key = 'yh_chunk_reload'
+    const last = Number(sessionStorage.getItem(key) || 0)
+    if (Date.now() - last > 8000) {
+      sessionStorage.setItem(key, String(Date.now()))
+      location.replace(location.pathname + '?v=' + Date.now() + location.hash)
+      return
+    }
+  }
+  if (typeof window.__pageFail === 'function') {
+    window.__pageFail('页面组件加载失败：' + msg + (to && to.fullPath ? '（' + to.fullPath + '）' : ''))
+  }
+})
+
 export default router
