@@ -9,7 +9,7 @@ const WebSocket = require('D:/guanzhou/shiplock_guangdong_demo/node_modules/ws')
 const argv = process.argv.slice(2)
 const arg = (n, d) => { const i = argv.indexOf('--' + n); return i >= 0 ? argv[i + 1] : d }
 
-const BASE = 'http://127.0.0.1:5173'
+const BASE = arg('base', 'http://127.0.0.1:5173')
 const route = arg('route', '/#/shipLock/navigationScheduling/AlarmLinkage')
 const out = arg('out', 'D:/guanzhou/.tools/shots/shot.png')
 const clickSel = arg('click', '')

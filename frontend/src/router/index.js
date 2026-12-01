@@ -2,16 +2,30 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import { modules } from '../config/modules'
 import AppLayout from '../layout/AppLayout.vue'
 
-const SHIP_GROUP_KEYS = ['biz_vessel', 'shp_realtime_status', 'shp_track',
-  'shp_position_terminal', 'shp_geofence', 'shp_geofence_alarm']
+// 分组仍登记在 modules.js 的「基础数据管理」下、但已迁入「工作船舶管理」的模块。
+const SHIP_GROUP_KEYS = ['biz_vessel']
 
 // 已在侧栏下线的分组：模块仍留在 modules.js（生成器产物），这里按分组名跳过路由。
-const REMOVED_GROUPS = ['航标遥控遥测']
+// 2026-12-01 整组下线：基础数据管理（仅保留已迁出的 biz_beacon / biz_vessel 两条路由）、
+// 养护计划管理 / 专项养护管理 / 例行养护管理 / 航道养护尺度管理 / 养护技术核查 /
+// 应急抢通 / 养护知识库 / 统计分析，以及此前的航标遥控遥测。
+const REMOVED_GROUPS = ['基础数据管理', '航标遥控遥测', '养护计划管理', '专项养护管理', '例行养护管理',
+  '航道养护尺度管理', '养护技术核查', '应急抢通', '养护知识库', '统计分析']
 // 用定制页面替换通用 ListView 的模块；路由在下方手写。
-const CUSTOM_KEYS = ['mro_hazard_kb', 'mro_safety_ledger', 'mro_dredge_efficiency', 'mro_tech_status_eval', 'mro_maint_plan', 'mro_spare_part_forecast', 'mro_lifecycle', 'mro_energy', 'mro_repair_forecast']
+const CUSTOM_KEYS = ['mro_hazard_kb', 'mro_safety_ledger', 'mro_dredge_efficiency',
+  'mro_tech_status_eval', 'mro_maint_plan', 'mro_spare_part_forecast', 'mro_lifecycle', 'mro_energy', 'mro_repair_forecast',
+  'mat_material', 'mat_outbound', 'mat_requisition', 'mat_forecast', 'mat_anomaly', 'mat_lifecycle', 'mat_consume_writeoff']
+
+// 「养护物资管理」精简为单一台账页：其余模块页（分类/批次/实例/库存/流水/入库/采购/领用/出库/
+// 核销/盘点/预测/异常/成本/预警）随 5.2.1.5 下线，路由与侧栏同步过滤（modules.js 不手改）。
+const MAT_HIDDEN_KEYS = ['mat_category', 'mat_batch', 'mat_instance', 'mat_stock', 'mat_stock_flow',
+  'mat_inbound', 'mat_purchase_apply', 'mat_purchase_apply_item', 'mat_requisition_item',
+  'mat_requisition_audit', 'mat_inventory_check',
+  'mat_inventory_check_item', 'mat_demand_forecast', 'mat_abnormal_usage', 'mat_cost_stat', 'mat_alert']
 
 const moduleRoutes = modules
-  .filter((m) => REMOVED_GROUPS.indexOf(m.group) < 0 && CUSTOM_KEYS.indexOf(m.key) < 0)
+  .filter((m) => (REMOVED_GROUPS.indexOf(m.group) < 0 || m.key === 'biz_beacon' || m.key === 'biz_vessel')
+    && CUSTOM_KEYS.indexOf(m.key) < 0 && MAT_HIDDEN_KEYS.indexOf(m.key) < 0)
   .filter((m) => ['plan_project_lib_item', 'spec_project_node', 'spec_project_month', 'routine_month',
     'patrol_record', 'patrol_track', 'scale_plan_detail', 'em_spare_record'].indexOf(m.key) < 0)
   .map((m) => ({
@@ -38,6 +52,19 @@ const moduleRoutes = modules
       : { moduleKey: m.key, title: m.cn, group: SHIP_GROUP_KEYS.indexOf(m.key) >= 0 ? '工作船舶管理' : m.group }
   }))
 
+// 已下线的物资模块地址统一回落到台账页（旧书签/外部链接不至于落到默认地图页）。
+const MAT_REDIRECTS = MAT_HIDDEN_KEYS.concat(['mat-overview']).map((k) => ({ path: '/' + k, redirect: '/mat_material' }))
+
+// 已下线的船舶页面（实时状态 / 轨迹 / 定位终端 / 电子围栏 / 围栏告警）统一回落到
+// 「实时动态与围栏」：定位、轨迹与围栏能力都并入该页，旧书签不再落到默认首页。
+const RETIRED_SHIP_REDIRECTS = ['shp_realtime_status', 'shp_track', 'shp_position_terminal',
+  'shp_geofence', 'shp_geofence_alarm'].map((k) => ({ path: '/' + k, redirect: '/vessel-map' }))
+
+// 已整组下线业务的手写页面地址（统计报表 / 专项工程详情 / 计划详情 / 行标博物馆）
+// 统一回落到台账地图联动；其余模块页由末尾的通配路由兜底。
+const REMOVED_GROUP_REDIRECTS = ['report', 'spec-project/:id', 'plan-lib/:id', 'kb-model/:key']
+  .map((k) => ({ path: '/' + k, redirect: '/onemap' }))
+
 const routes = [
   { path: '/login', name: 'login', component: () => import('../views/LoginView.vue') },
   {
@@ -50,7 +77,7 @@ const routes = [
         name: 'onemap',
         component: () => import('../views/OneMapView.vue'),
         props: () => ({ mode: 'beacon' }),
-        meta: { title: '航标一张图', group: '航标管理' }
+        meta: { title: '台账地图联动', group: '航标管理' }
       },
       {
         path: 'vessel-map',
@@ -58,15 +85,11 @@ const routes = [
         component: () => import('../views/VesselLiveFenceView.vue'),
         meta: { title: '实时动态与围栏', group: '工作船舶管理' }
       },
-      { path: 'report', name: 'report', component: () => import('../views/ReportView.vue'), meta: { title: '养护统计报表', group: '统计分析' } },
       { path: 'thematic/:type', name: 'thematic', component: () => import('../views/ThematicView.vue'), meta: { title: '养护专题图', group: '养护专题图' } },
-      { path: 'spec-project/:id', name: 'specProjectDetail', component: () => import('../views/SpecProjectDetail.vue'), meta: { title: '工程详情', group: '专项养护管理', parent: '专项养护项目' } },
-      { path: 'plan-lib/:id', name: 'planLibDetail', component: () => import('../views/ProjectLibDetail.vue'), meta: { title: '计划管理', group: '养护计划管理', parent: '重点项目库' } },
       { path: 'vessel-query-stats', name: 'vesselQueryStats', component: () => import('../views/VesselQueryStatsView.vue'), meta: { title: '工作船舶查询统计', group: '工作船舶管理' } },
       { path: 'biz_vessel/new', name: 'vesselCreate', component: () => import('../views/VesselFormView.vue'), meta: { title: '新建船舶档案', group: '工作船舶管理', parent: '船舶档案' } },
       { path: 'biz_vessel/:id/edit', name: 'vesselEdit', component: () => import('../views/VesselFormView.vue'), meta: { title: '编辑船舶档案', group: '工作船舶管理', parent: '船舶档案' } },
       { path: 'biz_vessel/:id', name: 'vesselDetail', component: () => import('../views/VesselDetailView.vue'), meta: { title: '船舶档案详情', group: '工作船舶管理', parent: '船舶档案' } },
-      { path: 'kb-model/:key', name: 'kbModel', component: () => import('../views/KbModelView.vue'), meta: { title: '行标博物馆', group: '养护知识库' } },
       { path: 'mro-overview', name: 'mroOverview', component: () => import('../views/MroOverviewView.vue'), meta: { title: '机务总览', group: '船舶智能机务管理' } },
       {
         path: 'mro_hazard_kb',
@@ -115,6 +138,60 @@ const routes = [
         name: 'mroDredgeEfficiency',
         component: () => import('../views/DredgeEfficiencyView.vue'),
         meta: { moduleKey: 'mro_dredge_efficiency', title: '挖泥船作业效率分析', group: '船舶智能机务管理', ownCrumb: true }
+      },
+      {
+        path: 'mat_material',
+        name: 'matLedger',
+        component: () => import('../views/MatLedgerView.vue'),
+        meta: { moduleKey: 'mat_material', title: '物资器材台账', group: '养护物资管理', ownCrumb: true }
+      },
+      {
+        path: 'mat_query',
+        name: 'matQuery',
+        component: () => import('../views/MatQueryView.vue'),
+        meta: { title: '物资查询统计', group: '养护物资管理', ownCrumb: true }
+      },
+      {
+        path: 'mat_purchase',
+        name: 'matPurchase',
+        component: () => import('../views/MatPurchaseView.vue'),
+        meta: { title: '采购申请审批', group: '养护物资管理', ownCrumb: true }
+      },
+      {
+        path: 'mat_outbound',
+        name: 'matIssue',
+        component: () => import('../views/MatIssueView.vue'),
+        meta: { title: '发放出库', group: '养护物资管理', ownCrumb: true }
+      },
+      {
+        path: 'mat_requisition',
+        name: 'matRequire',
+        component: () => import('../views/MatRequisitionView.vue'),
+        meta: { title: '领用申请与审核', group: '养护物资管理', ownCrumb: true }
+      },
+      {
+        path: 'mat_forecast',
+        name: 'matForecast',
+        component: () => import('../views/MatForecastView.vue'),
+        meta: { title: '物资需求预测', group: '养护物资管理', ownCrumb: true }
+      },
+      {
+        path: 'mat_anomaly',
+        name: 'matAnomaly',
+        component: () => import('../views/MatAnomalyView.vue'),
+        meta: { title: '异常领用核查', group: '养护物资管理', ownCrumb: true }
+      },
+      {
+        path: 'mat_lifecycle',
+        name: 'matLifecycle',
+        component: () => import('../views/MatLifecycleView.vue'),
+        meta: { title: '生命周期与成本', group: '养护物资管理', ownCrumb: true }
+      },
+      {
+        path: 'mat_writeoff',
+        name: 'matWriteoff',
+        component: () => import('../views/MatWriteoffView.vue'),
+        meta: { title: '消耗核查', group: '养护物资管理', ownCrumb: true }
       },
       {
         path: 'mro_tech_status_eval',
@@ -230,7 +307,8 @@ const routes = [
         component: () => import('../views/EngineeringProgressView.vue'),
         meta: { title: '养护工程进度', group: '航道养护计划尺度管理', ownCrumb: true }
       },
-      { path: 'mat-overview', name: 'matOverview', component: () => import('../views/MatOverviewView.vue'), meta: { title: '物资总览', group: '养护物资管理' } },
+      // 物资总览页已随 5.2.1.5 下线（MatOverviewView 已删除，main 侧新增的该路由不再注册），
+      // /mat-overview 由下方 MAT_REDIRECTS 统一回落到物资器材台账 /mat_material。
       {
         path: 'terminal-devices',
         name: 'terminalDevices',
@@ -315,9 +393,48 @@ const routes = [
         component: () => import('../views/ReplacementDetailView.vue'),
         meta: { title: '更换单详情', group: '航标管理', parent: '航标更换' }
       },
+      {
+        path: 'scale/base',
+        name: 'scaleBase',
+        component: () => import('../views/ScaleBaseLedgerView.vue'),
+        meta: { title: '航道基础属性库', group: '航道养护尺度预警管理', ownCrumb: true }
+      },
+      {
+        path: 'scale/survey',
+        name: 'scaleSurvey',
+        component: () => import('../views/ScaleSurveyView.vue'),
+        meta: { title: '尺度探测成果', group: '航道养护尺度预警管理', ownCrumb: true }
+      },
+      {
+        path: 'scale/alarm',
+        name: 'scaleAlarm',
+        component: () => import('../views/ScaleAlarmView.vue'),
+        meta: { title: '尺度预警监控', group: '航道养护尺度预警管理', ownCrumb: true }
+      },
+      {
+        path: 'scale/guarantee',
+        name: 'scaleGuarantee',
+        component: () => import('../views/ScaleGuaranteeView.vue'),
+        meta: { title: '保证率统计和排名', group: '航道养护尺度预警管理', ownCrumb: true }
+      },
+      {
+        path: 'scale/disposal',
+        name: 'scaleDisposal',
+        component: () => import('../views/ScaleDisposalView.vue'),
+        meta: { title: '预警联动处置', group: '航道养护尺度预警管理', ownCrumb: true }
+      },
+      {
+        path: 'scale/threshold',
+        name: 'scaleThreshold',
+        component: () => import('../views/ScaleThresholdView.vue'),
+        meta: { title: '预警阈值配置', group: '航道养护尺度预警管理', ownCrumb: true }
+      },
       ...moduleRoutes
     ]
   },
+  ...MAT_REDIRECTS,
+  ...RETIRED_SHIP_REDIRECTS,
+  ...REMOVED_GROUP_REDIRECTS,
   { path: '/:pathMatch(.*)*', redirect: '/onemap' }
 ]
 

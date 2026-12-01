@@ -7,6 +7,7 @@ import 'element-plus/dist/index.css'
 import './styles/main.css'
 import './styles/terminal.css'
 import './styles/beacon-ops.css'
+import './styles/scale-warning.css'
 import App from './App.vue'
 import router from './router'
 

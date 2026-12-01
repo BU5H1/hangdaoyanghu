@@ -399,7 +399,7 @@ function openDetail(row) {
   router.push('/biz_vessel/' + row.id)
 }
 function openRealtime() {
-  router.push({ path: '/shp_realtime_status', query: { shipName: current.value?.name || '' } })
+  router.push({ path: '/vessel-map', query: { shipName: current.value?.name || '' } })
 }
 function openRecordsFromDetail() {
   if (current.value) openRecords(current.value)

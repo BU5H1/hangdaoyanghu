@@ -223,7 +223,7 @@ watch(
     load()
   }
 )
-/** 支持从其它页面带条件跳转，例如档案详情「查看实时动态」→ /shp_realtime_status?shipName=xxx。 */
+/** 支持从其它页面带条件跳转，例如档案详情「查看实时动态」→ /vessel-map?shipName=xxx。 */
 function applyRouteQuery() {
   ;(mod.value.filters || []).forEach((f) => {
     const v = route.query[f.prop]
