@@ -11,6 +11,7 @@ const GROUP_ICONS = {
   '专项养护管理': 'OfficeBuilding',
   '例行养护管理': 'Files',
   '航道养护尺度管理': 'ScaleToOriginal',
+  '航道养护尺度预警管理': 'BellFilled',
   '养护技术核查': 'Stamp',
   '应急抢通': 'FirstAidKit',
   '养护知识库': 'Reading',
@@ -213,6 +214,24 @@ baseGroups.splice(stationAnchor < 0 ? baseGroups.length : stationAnchor + 1, 0, 
   title: STATION_GROUP,
   icon: GROUP_ICONS[STATION_GROUP] || 'Monitor',
   children: STATION_CHILDREN
+})
+
+// 航道养护尺度预警管理：5.2.1.6 新增的一级菜单，位于「航道养护尺度管理」之后。
+// 六个页面分别对应尺度台账、探测成果核查、预警监控、保证率统计、联动处置与阈值配置。
+const SCALE_WARN_GROUP = '航道养护尺度预警管理'
+const SCALE_WARN_CHILDREN = [
+  { title: '航道基础属性库', path: '/scale/base' },
+  { title: '尺度探测成果', path: '/scale/survey' },
+  { title: '尺度预警监控', path: '/scale/alarm' },
+  { title: '保证率统计和排名', path: '/scale/guarantee' },
+  { title: '预警联动处置', path: '/scale/disposal' },
+  { title: '预警阈值配置', path: '/scale/threshold' }
+]
+const scaleWarnAnchor = baseGroups.findIndex((g) => g.title === '航道养护尺度管理')
+baseGroups.splice(scaleWarnAnchor < 0 ? baseGroups.length : scaleWarnAnchor + 1, 0, {
+  title: SCALE_WARN_GROUP,
+  icon: GROUP_ICONS[SCALE_WARN_GROUP] || 'BellFilled',
+  children: SCALE_WARN_CHILDREN
 })
 
 export const menuGroups = baseGroups
