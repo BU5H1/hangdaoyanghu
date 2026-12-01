@@ -188,6 +188,48 @@ const routes = [
         component: () => import('../views/StationQualityReportView.vue'),
         meta: { title: '质量报告', group: '监测站点管理', ownCrumb: true }
       },
+      {
+        path: 'channel-plan/compile',
+        name: 'channelPlanCompile',
+        component: () => import('../views/PlanCompileView.vue'),
+        meta: { title: '养护计划编制', group: '航道养护计划尺度管理', ownCrumb: true }
+      },
+      {
+        path: 'channel-plan/approval',
+        name: 'channelPlanApproval',
+        component: () => import('../views/PlanApprovalView.vue'),
+        meta: { title: '计划审批与调整', group: '航道养护计划尺度管理', ownCrumb: true }
+      },
+      {
+        path: 'channel-plan/task',
+        name: 'channelPlanTask',
+        component: () => import('../views/TaskCompileView.vue'),
+        meta: { title: '生产任务编制', group: '航道养护计划尺度管理', ownCrumb: true }
+      },
+      {
+        path: 'channel-plan/shift',
+        name: 'channelPlanShift',
+        component: () => import('../views/ShiftScheduleView.vue'),
+        meta: { title: '人员船舶排班', group: '航道养护计划尺度管理', ownCrumb: true }
+      },
+      {
+        path: 'channel-plan/assign',
+        name: 'channelPlanAssign',
+        component: () => import('../views/TaskAssignView.vue'),
+        meta: { title: '任务指派与执行', group: '航道养护计划尺度管理', ownCrumb: true }
+      },
+      {
+        path: 'channel-plan/summary',
+        name: 'channelPlanSummary',
+        component: () => import('../views/PlanSummaryView.vue'),
+        meta: { title: '计划汇总与冲突', group: '航道养护计划尺度管理', ownCrumb: true }
+      },
+      {
+        path: 'channel-plan/progress',
+        name: 'channelPlanProgress',
+        component: () => import('../views/EngineeringProgressView.vue'),
+        meta: { title: '养护工程进度', group: '航道养护计划尺度管理', ownCrumb: true }
+      },
       { path: 'mat-overview', name: 'matOverview', component: () => import('../views/MatOverviewView.vue'), meta: { title: '物资总览', group: '养护物资管理' } },
       {
         path: 'terminal-devices',

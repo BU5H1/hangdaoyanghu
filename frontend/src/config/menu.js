@@ -190,6 +190,25 @@ baseGroups.splice(stationAnchor < 0 ? baseGroups.length : stationAnchor + 1, 0, 
   children: STATION_CHILDREN
 })
 
+// 航道养护计划尺度管理：5.2.1.7 新增的一级菜单（计划编制 → 审批调整 → 任务编制 → 排班 →
+// 指派执行 → 汇总冲突 → 工程进度）。各页自带三级面包屑，路由 meta.ownCrumb=true。
+const CHANNEL_PLAN_GROUP = '航道养护计划尺度管理'
+const CHANNEL_PLAN_CHILDREN = [
+  { title: '养护计划编制', path: '/channel-plan/compile' },
+  { title: '计划审批与调整', path: '/channel-plan/approval' },
+  { title: '生产任务编制', path: '/channel-plan/task' },
+  { title: '人员船舶排班', path: '/channel-plan/shift' },
+  { title: '任务指派与执行', path: '/channel-plan/assign' },
+  { title: '计划汇总与冲突', path: '/channel-plan/summary' },
+  { title: '养护工程进度', path: '/channel-plan/progress' }
+]
+const channelPlanAnchor = baseGroups.findIndex((g) => g.title === STATION_GROUP)
+baseGroups.splice(channelPlanAnchor < 0 ? baseGroups.length : channelPlanAnchor + 1, 0, {
+  title: CHANNEL_PLAN_GROUP,
+  icon: GROUP_ICONS[CHANNEL_PLAN_GROUP] || 'Calendar',
+  children: CHANNEL_PLAN_CHILDREN
+})
+
 export const menuGroups = baseGroups
 
 export const flatMenu = menuGroups.reduce((acc, g) => acc.concat(g.children.reduce((a, c) => a.concat(c.folder ? c.children : [c]), [])), [])
