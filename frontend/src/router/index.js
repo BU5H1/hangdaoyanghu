@@ -8,7 +8,9 @@ const SHIP_GROUP_KEYS = ['biz_vessel', 'shp_realtime_status', 'shp_track',
 // 已在侧栏下线的分组：模块仍留在 modules.js（生成器产物），这里按分组名跳过路由。
 const REMOVED_GROUPS = ['航标遥控遥测']
 // 用定制页面替换通用 ListView 的模块；路由在下方手写。
-const CUSTOM_KEYS = ['mro_hazard_kb', 'mro_safety_ledger', 'mro_dredge_efficiency', 'mat_material', 'mat_outbound', 'mat_requisition', 'mat_forecast', 'mat_anomaly', 'mat_lifecycle', 'mat_consume_writeoff']
+const CUSTOM_KEYS = ['mro_hazard_kb', 'mro_safety_ledger', 'mro_dredge_efficiency',
+  'mro_tech_status_eval', 'mro_maint_plan', 'mro_spare_part_forecast', 'mro_lifecycle', 'mro_energy', 'mro_repair_forecast',
+  'mat_material', 'mat_outbound', 'mat_requisition', 'mat_forecast', 'mat_anomaly', 'mat_lifecycle', 'mat_consume_writeoff']
 
 // 「养护物资管理」精简为单一台账页：其余模块页（分类/批次/实例/库存/流水/入库/采购/领用/出库/
 // 核销/盘点/预测/异常/成本/预警）随 5.2.1.5 下线，路由与侧栏同步过滤（modules.js 不手改）。
@@ -180,6 +182,80 @@ const routes = [
         component: () => import('../views/MatWriteoffView.vue'),
         meta: { title: '消耗核查', group: '养护物资管理', ownCrumb: true }
       },
+      {
+        path: 'mro_tech_status_eval',
+        name: 'mroTechStatusEval',
+        component: () => import('../views/TechStatusEvalView.vue'),
+        meta: { moduleKey: 'mro_tech_status_eval', title: '船舶技术状态评估', group: '船舶智能机务管理', ownCrumb: true }
+      },
+      {
+        path: 'mro_maint_plan',
+        name: 'mroMaintPlanOpt',
+        component: () => import('../views/MaintPlanOptView.vue'),
+        meta: { moduleKey: 'mro_maint_plan', title: '维保计划优化', group: '船舶智能机务管理', ownCrumb: true }
+      },
+      {
+        path: 'mro_spare_part_forecast',
+        name: 'mroSparePartForecast',
+        component: () => import('../views/SpareForecastView.vue'),
+        meta: { moduleKey: 'mro_spare_part_forecast', title: '备件消耗预测', group: '船舶智能机务管理', ownCrumb: true }
+      },
+      {
+        path: 'mro_lifecycle',
+        name: 'mroLifecycleLedger',
+        component: () => import('../views/LifecycleLedgerView.vue'),
+        meta: { moduleKey: 'mro_lifecycle', title: '船舶机务生命周期台账', group: '船舶智能机务管理', ownCrumb: true }
+      },
+      {
+        path: 'mro_energy',
+        name: 'mroEnergyAnalysis',
+        component: () => import('../views/EnergyAnalysisView.vue'),
+        meta: { moduleKey: 'mro_energy', title: '船舶能耗分析与对标', group: '船舶智能机务管理', ownCrumb: true }
+      },
+      {
+        path: 'mro_repair_forecast',
+        name: 'mroRepairForecast',
+        component: () => import('../views/RepairForecastView.vue'),
+        meta: { moduleKey: 'mro_repair_forecast', title: '维修技改预测分析', group: '船舶智能机务管理', ownCrumb: true }
+      },
+      {
+        path: 'station-manage',
+        name: 'stationManage',
+        component: () => import('../views/StationManageView.vue'),
+        meta: { title: '监测站点管理', group: '监测站点管理', ownCrumb: true }
+      },
+      {
+        path: 'station-gap',
+        name: 'stationGap',
+        component: () => import('../views/StationGapWorkbenchView.vue'),
+        meta: { title: '监测数据断线补录', group: '监测站点管理', ownCrumb: true }
+      },
+      {
+        path: 'station-video/:stationId',
+        name: 'stationVideo',
+        component: () => import('../views/StationVideoView.vue'),
+        meta: { title: '录像回放', group: '监测站点管理', ownCrumb: true }
+      },
+      {
+        path: 'station-repair/:gapId',
+        name: 'stationRepair',
+        component: () => import('../views/StationRepairView.vue'),
+        meta: { title: '修复工作区', group: '监测站点管理', ownCrumb: true }
+      },
+      {
+        path: 'station-repair-result/:batchId',
+        name: 'stationRepairResult',
+        component: () => import('../views/StationRepairResultView.vue'),
+        meta: { title: '修复结果', group: '监测站点管理', ownCrumb: true }
+      },
+      {
+        path: 'station-quality-report',
+        name: 'stationQualityReport',
+        component: () => import('../views/StationQualityReportView.vue'),
+        meta: { title: '质量报告', group: '监测站点管理', ownCrumb: true }
+      },
+      // 物资总览页已随 5.2.1.5 下线（MatOverviewView 已删除，main 侧新增的该路由不再注册），
+      // /mat-overview 由下方 MAT_REDIRECTS 统一回落到物资器材台账 /mat_material。
       {
         path: 'terminal-devices',
         name: 'terminalDevices',

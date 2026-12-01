@@ -156,6 +156,31 @@ java -jar maintenance.jar --spring.profiles.active=prod
 
 验证：`gen_seed.py` → `data.sql bytes=1334508`，`check_seed.py` → `problems=0`；`/api/shp/geofence/page` total=8（启用 7）、`/api/shp/geofence-alarm/page` total=9（pending 5）；接口自测 `POST /api/shp/geofence` → `GET` 回读 `points/validFrom/validTo/areaSqkm` 一致 → `PUT` 停用生效 → `DELETE` 成功且 total 回到 8。页面自测：首次扫描 9→19（+10 条，每区域 ≤3 条），同会话再扫两次 19→26（+7）、26→32（+6），**无同船同区域同类型重复**；地图绘制 4 点 → 弹窗保存 → 列表 8→9 条；轨迹回放 48 点，播放到 `2026-11-25 20:00:00` 时点坐标为 `110.21466, 19.96162`、航速 10.73 kn、航向 91.2°。
 
+## 监测站点管理（2026-11-30）
+
+按《5.2.1.4 监测站点管理-页面设计说明》实现，需求来源为 5.2.1.4.1 监测站点综合管理 与 5.2.1.4.2 监测数据断线补录。侧栏新增一级菜单「监测站点管理」，下设两个独立页面：监测站点管理（`/station-manage`，页内四个页签：地图监控 / 站点名录 / 历史资料 / 异常告警）与监测数据断线补录（`/station-gap`，缺口工作台）。告警「查看缺口」直接跳断线补录页并带上站点、通道、要素、异常区间。
+
+| 页面 | 路由 | 说明 |
+| --- | --- | --- |
+| 地图监控 P-01 | `/#/station-manage?tab=map` | 280px 检索列表 + Leaflet 地图 + 340px 站点详情；列表与地图双向联动，无坐标站只在列表标「待定位」 |
+| 站点名录 P-02 | `?tab=directory` | 九列名录、查看抽屉五段、编辑抽屉 A/B/C 三区与 7 项校验矩阵、平台档案只读 |
+| 历史资料 P-03 | `?tab=history` | 站点→通道→要素→时段→质量联动查询、自绘趋势图（实测 / 补回 / 估算 / 缺测区分）、明细与追溯抽屉、导出确认 |
+| 异常告警 P-05 | `?tab=alarms` | 四类异常、证据抽屉（异常突变显示触发原始值）、确认与登记说明、数据缺失「查看缺口」联动 |
+| 缺口工作台 P-06 | `/#/station-gap` | 三个 KPI、告警带入上下文、缺口列表与实测 / 仍缺统计 |
+| 修复工作区 P-07 | `/#/station-repair/:gapId` | 固定三步（选择方式 → 预览校验 → 提交复核）、四种修复方式与置灰原因、切换方式时保留 / 放弃草稿、冲突处理带理由、幂等提交与网络异常保留批次 |
+| 修复结果 P-08 | `/#/station-repair-result/:batchId` | 批次头、通过 / 跳过 / 退回 / 待复核、修复前后对比、逐时点表与逐行复核 |
+| 质量报告 P-09 | `/#/station-quality-report` | 六项摘要、五类来源分别统计、时点级明细、计划停采标注 |
+| 视频实时与回放 P-04 | `/#/station-video/:stationId` | 默认实时视频；录像回放为独立工作区，最近 15 天检索，无录像 / 服务不可用 / 无权限三态区分，写访问日志 |
+
+- 数据层：`frontend/src/mock/station-ops.js`（站点 / 设备 / 通道 / 观测 / 告警 / 缺口 / 批次 / 候选，含两率口径与修复流程 API）、`frontend/src/mock/station-video.js`（摄像机、片段、标签命中、访问日志）；视图不硬编码业务值，示例数值统一标「示例数据」。
+- 组件：`frontend/src/components/StationTrend.vue`（自绘 SVG 趋势图：实测实心圆 / 补回方点 / 估算空心虚线 / 候选菱形 / 缺口阴影，缺测不连线）；`SurveyMap.vue` 增加告警角标 `badge`。
+- 验证：`vite build` 通过；上述 9 条路由用无头 Chrome 截图自测，控制台 0 错误、0 页面异常（截图在 `_shots/st-*.png`，按 `.gitignore` 不入库）。
+- 取舍：演示数据为本地 mock，未接真实站点接口；视频为「视频播放演示」占位，未接真实流；权限用页面内角色下拉模拟（`permState.role`），未接登录态权限。
+- 查漏补缺（同日第二轮，按七段验收说明逐项核对后修补）：① 趋势图 `@click="onPick"` 从未绑定，点图高亮行 / 点候选全部失效，已补（`components/StationTrend.vue`）；② 趋势新增 `datumChanges` 分段能力，基准变更处断线并标虚线与标签，无变更时如实提示「本区间基准未变更，趋势不分段」；③ `SurveyMap` 新增 `focus` 属性，名录「地图定位」可把地图飞到该站（`StationManageView` 用 `locateTarget={id, at}` 保证重复点击也触发）；④ 地图与列表按站点 id 双向联动并滚动定位（原按站名文本前缀匹配，标签截断会错），地图页脚补授权范围说明；⑤ 视频回放左侧站点改为可选下拉，切站保留回放页签；⑥ 告警确认 / 登记说明按角色开关（`ROLES[].alarmAck`：值守、数据经办可操作），无权限时按钮禁用并给文字说明，页头新增「演示权限」角色下拉；⑦ 设备展开的通道表按层位分组，同一层位的流速与流向成组展示（单位、基准仍按各自通道）；⑧ 名录页头权限下拉与抽屉样式微调。验证：`vite build` 通过，五条交互（点行定位 / 点图高亮 / 切站 / 地图定位跳转 / 角色切换后按钮禁用）均用无头 Chrome eval 断言通过，截图 `_shots/st-map-pan.png`、`st-hist-hl.png`、`st-alarm-perm.png`、`st-layer.png`。
+- 查漏补缺（同日第三轮，针对「监测数据断线补录」七段说明）：① 修复工作区趋势图下新增「展开逐时点明细」，按采集时刻列出当前采用值 / 原始值 / 来源 / 质量 / 说明，缺口内缺测行显式标「缺口内缺测时点，需本次修复」；② 人工补录提交前定位问题行（`manualRowClass` + `locateManualProblem` 滚动到第一处缺依据行并高亮），提示文案带行号；③ 校验预览表点任意行弹出该行具体校验原因与生成方式 / 原始值 / 当前采用值 / 候选值 / 单位 / 凭证；④ 插值禁用条件补「缺口区间内发生设备或通道变更」（`interpolationCheck` 读站点 `channelHistory` 判断生效时刻落在缺口内）；⑤ 历史回填支持「来源文件 / 授权历史批次」二选（`backfillKind` + `backfillOptions`，`buildBackfillRows(gap, sourceId)` 按所选来源生成凭证文本，切来源或切方式都重建预览）；⑥ 质量报告的「迟到实测替代估算保留旧版本并重算两率」在时点版本抽屉内如实呈现（原始值永久保留、旧版本不删、两率按新值重算）。
+- 环境记录：本机 `vite build`（默认配置）在 chunk 渲染阶段报 `[vite:esbuild-transpile] remove ...\esbuild-...: Access is denied`（esbuild 临时文件删除被拒），与代码无关；改用临时配置 `build: { target: 'esnext', minify: false }` 可正常产出 dist 完成验证（该临时配置不入库）。若本机恢复正常，仍按上面「启动步骤」的标准 `vite build` 执行。
+
+
 ## 左侧菜单
 
 菜单由 `frontend/src/config/menu.js` 配置：一级为业务域，子项默认平铺；「养护计划管理」下通过 NEST 配置折叠为两级目录——专项养护计划（重点项目库、当年重点项目库）、例行养护计划（例行资金预算、巡查维护计划、巡查定时计划），目录可折叠、进入子页时自动展开。其他业务域如需同样效果，在 NEST 中追加 paths 即可。
@@ -241,6 +266,8 @@ python gen_docs.py   # 重写 docs/database-design.md、docs/api.md
 - 「船舶智能机务管理」去掉二级折叠、页面直接平铺（2026-11-30）：`frontend/src/config/menu.js` 删除 `NEST['船舶智能机务管理']` 的四个分组（设备与生命周期 / 隐患与安全检查 / 维保与备件 / 运行效能分析），并移除随折叠存在的 `FOLDER_EXTRA` 机制——「安全检查台账」改由 `EXTRA['船舶智能机务管理']` 直接给出；新增 `SUB_ORDER['船舶智能机务管理']` 固定平铺顺序：**安全隐患知识库 / 安全检查台账 / 挖泥作业统计** / 机务总览 / 船舶设备档案 / 机务全生命周期 / 故障记录 / 维保项目配置 / 维保保养计划 / 备件消耗预测 / 技术状态评估 / 船舶能耗记录 / 能耗标杆 / 维修技改建议（14 项，前三项按业务要求置顶，全部为一层子项，`folder` 不再出现）。`flatMenu` 与面包屑不受影响（`/mro_safety_ledger` 仍在其中）。验证（`_tmp/cdp-mro-flat.cjs`）：`menuGroups` 该分组 `children.every(c => !c.folder)` 为真、14 条 path 与顺序符合预期；页面 `body.innerText` 已无「设备与生命周期 / 隐患与安全检查 / 维保与备件 / 运行效能分析」四个文件夹标题；养护物资管理、养护计划管理的折叠保持原样。截图 `_shots/sl_menu_flat.png`。
 
 - 「挖泥作业统计」改名「挖泥船作业效率分析」并按说明重做页面（2026-11-30）：`frontend/src/config/menu.js` 新增 `TITLE_OVERRIDE = { mro_dredge_efficiency: '挖泥船作业效率分析' }`（`modules.js` 是 `tools/gen.py` 生成物，`m.cn` 仍是「挖泥作业统计」，只在菜单层覆盖，`SUB_ORDER` 注释同步）；`frontend/src/router/index.js` 的 `CUSTOM_KEYS` 追加 `mro_dredge_efficiency` 并手写路由（`path` 仍为 `mro_dredge_efficiency`，左侧高亮靠 `route.path === path` 判定），`meta` 带 `ownCrumb: true`；`frontend/src/layout/AppLayout.vue` 的 `flushPage` 追加 `route.meta.ownCrumb`（该页自带「航道养护尺度动态管理 › 船舶智能机务管理 › 挖泥船作业效率分析」面包屑，不再显示全局那份）。新增 `frontend/src/mock/dredge-efficiency.js`（约 500 行，localStorage key `yh_dredge_efficiency_v1`）与 `frontend/src/views/DredgeEfficiencyView.vue`（约 1170 行）。后端 `mro/dredge-efficiency` 实测 96 条只有 shipName / statDate / shift / workHours / runningHours / standbyHours / volume / fuelQty / powerQty / fuelPrice / powerPrice / timeUtil / cost 等基础列，**没有** 作业区 / 工法 / 起止时刻 / 等待原因 / 有效挖方计量方法 / 量方凭证 / 油电计量来源 / 核验态 / 质量标识 / 可比基准 —— 这些按 `statNo` 哈希确定性补在前端数据层（4 船固定工法与工况：东方501 耙吸·浅点受限、澄迈501 耙吸·浅点受限、三亚501 绞吸·受限水域、临高501 抓斗·开阔水域；3 个工程映射作业区；`WDQZCB00180106` 断档、`00180110` 时段重叠、首条重复来源且单价置空）。①效率分析看板：页头「挖泥船舶作业效率分析」+ 右上「查看数据来源 / 生成报告」，副标题「统计时点 · 计算版本 v1.2-dredge-2026-11 · 数据时点 2026-11-26 日终 · 疏浚类船舶 4 艘 / 96 条班次记录」；筛选 工程 / 船舶（仅疏浚类）/ 作业区 / 工法 / 日期区间 / 粒度（班次·日·月）+ 分析 / 重置，默认取有数据的最近周期（2026-11-20 ~ 11-26），`draft` 与 `applied` 双份快照、未分析时提示「筛选条件已修改」；六张卡 有效挖方量 118,586 m³ / 施工 504.0 h / 有效运转 436.8 h / 停工等待 67.2 h / 小时生产率 271.5 m³/h / 船产率 4,235.2 m³/天（56 条参与），点开给分子、分母、数据时点、参与记录数与口径 note。②中段左 60% 产量·小时生产率切换柱/线图（点图形下钻到统计周期，页内出现「下钻：统计周期 2026-11-21（8 条）×」并把明细筛到 8 条），右 40% 运转/等待环图 + 数值图例；下方三标签「效率分析（有效运转率 86.7% / 等待占比 13.3% / 最高小时生产率船舶 + 示例数字条）/ 同类对比 / 能耗与成本」。③同类对比：按 工法 + 船型 + 工况 分组，4 条 bar（船名 + 统计周期 + 实际 vs 基准 + 样本数），右侧分组说明逐条给 船舶数 / 记录数 / 基准值 / 原因（耙吸·浅点受限 2 船 28 条「样本满足可比条件」，抓斗与绞吸各 1 船 14 条「同组仅 1 艘船，基准为单船自身值」）；点条形或列表行下钻到该船。④能耗与成本：燃油 27,223 L（油表累计读数 + 加油单）、电耗 12,611 kWh（岸电计量表）、单位挖方 0.2296 L/m³ 与 0.1063 kWh/m³（分母 118,586 m³）、确认后成本 ¥ 206,512.30（7.35 元/L · 0.78 元/kWh，已计价 55 条 / 缺单价 1 条），缺单价行提示「缺单价记录暂无可核验成本」并给口径说明。⑤明细「作业明细」列 船舶(+编码) / 作业日期(+班次) / 工程 / 工法 / 施工·运转·等待 / 有效挖方 / 燃油 / 电耗 / 来源(计量+凭证) / 质量标识 / 核验，行点开「原始记录详情」抽屉（540 px 全部字段）；「生成报告」弹窗带筛选、计算版本、参与记录 56、有效样本、待核验、质量异常、六卡摘要、缺数说明（缺单价 1 / 质量异常 5 / 待核验 15）、示例数字（16 h·12 h·4 h·4,800 m³ → 400 m³/h）与「导出明细 CSV」（带 BOM）。⑥「查看数据来源」进 920 px 施工数据核对抽屉：按 船舶 + 工程 分组（12 组 56 条，组头「N 个班次 · 起止日」），每条给起止时刻（跨零点标「（次日）」）、等待原因、有效挖方与计量方法、量方凭证、油电来源、质量标识与核验结果；默认只勾「正常 + 待核验」，授权人员可「勾选全部待核验」「确认纳入报告」（写核验人/时间/说明，有效样本随之 +N）或「标记存疑」，底部「返回分析」保留原筛选；无核验权限的角色只读提示。验证（可见 Chrome 9336 + CDP，`_tmp/cdp-dr7.cjs` / `cdp-dr8.cjs` / `cdp-dr9.cjs` / `cdp-dr10.cjs` / `cdp-dr11.cjs`）：面包屑三项、侧栏高亮「挖泥船作业效率分析」、6 张卡一行且无横向滚动（scrollWidth 1585 < 1600）、两图 canvas 825×256 与 436×256；点柱图出下钻 chip 且明细 56 → 8 行；点同类对比第 2 条出「下钻：船舶 琼港航东方501」；核对抽屉 12 组 56 条、统计 15/41/5，确认后 toast「已核验 10 条，纳入报告有效样本」、统计变 5/51/5，reload 后仍为 51（localStorage 持久化）；「返回分析」后 overlay 关闭、明细保持；控制台 0 错误；`vite build` 15.03 s 通过。已知边界（按当前口径交付）：核验结论只写前端 localStorage，不回写后端；月粒度按「船·月」聚合、船产率分母为有效作业天数；「暂无可核验成本」在筛选到全部缺单价记录时才整体出现。截图 `_shots/final_overview.png`、`final_report.png`、`final_compare.png`、`final_verify.png`、`dr10_card.png`、`dr10_energy.png`、`dr9_benchdrill.png`。
+
+- 「技术状态评估」改名「船舶技术状态评估」并移到「挖泥船作业效率分析」之后，按说明重做页面（2026-11-30）：`frontend/src/config/menu.js` 的 `TITLE_OVERRIDE` 追加 `mro_tech_status_eval: '船舶技术状态评估'`（`modules.js` 是 `tools/gen.py` 产物未改，只在菜单层覆盖），`SUB_ORDER['船舶智能机务管理']` 把 `/mro_tech_status_eval` 提到 `/mro_dredge_efficiency` 之后；`frontend/src/router/index.js` 的 `CUSTOM_KEYS` 追加 `mro_tech_status_eval` 并手写路由 `path: 'mro_tech_status_eval'`（`name: 'mroTechStatusEval'`，`meta` 带 `ownCrumb: true` 与 `title: '船舶技术状态评估'`）。新增 `frontend/src/mock/tech-status-eval.js`（约 820 行，localStorage key `yh_tech_status_eval_v1`，`STORE_VER=4`）与 `frontend/src/views/TechStatusEvalView.vue`（约 1560 行）。后端 `mro/tech-status-eval` 无种子数据，只有 evalNo / shipName / evalDate / modelVersion / healthIndex / agingDegree / riskLevel / status 等基础列，**全部演示数据在前端**：5 艘船（`示例测量船` 默认，1# 主机异常 46、辅机 86/84/88、AIS 关注 68、船体三台证据不足，综合关注 74.6；东方501 已确认优良 91；三亚501 待复核且 2# 辅机评估期内更换；临高501 计算失败可重试；澄迈501 证据不足）、14 台设备 28 项指标，主机/辅机/导航设备/助航设施/船体结构五组，等级 优良/正常/关注/异常/严重 + 证据不足（显示空缺、不计 0 分），组等级取组内最差设备，综合分按 main .35 / aux .15 / nav .25 / aid .10 / hull .15 归一；指标序列由 `buildSeries` 确定性生成，评估快照只持久化元数据。①技术状态评估台：面包屑三项 + 页头「报告列表 / 发起评估」，筛选 船舶 / 评估期 / 设备专业 + 评估状态 / 数据截止 2026-11-24 23:59 / 规则版本 RL-TSE-2026 v2.3 / 覆盖 meta；三栏 240 / 自适应 / 310，左栏设备树按五组分组、节点给等级 chip 或「证据不足」并带设备档案入口，中部综合状态 + 各组等级分布条 + 图例，再给选中设备指标趋势（横轴时间、纵轴带单位、实测线 + 阈值虚线 + 故障/检修/保养/检查事件点，评估期内更换设备分旧/新归属段展示），右栏主要风险证据（点击定位设备）、维修建议、缺测项、评估依据入口。②设备证据与评估报告：证据表列 指标 / 指标值 / 工况 / 采集时间 / 数据来源 / 规则阈值（含规则号）/ 判定 / 说明 / 操作，操作列下拉「查看来源 / 查看历史评估 / 提交复核」，查看来源给采集记录 JSON；报告预览含范围、数据快照、设备等级（15 行，含 3 台船体缺测「— 不计分」）、老化依据、维修建议、缺测项与报告流转，待复核时「确认报告 / 退回补充」，退回必填依据，退回后出现「重新计算」。③质量状态：发起评估提交后显示计算中（进度 + 三步骤），2.6 秒后落 待复核 / 已确认 / 证据不足 / 计算失败；失败页保留船舶·评估期·规则版本并给「重试评估」，重试视为数据接入恢复并生成新版本；已确认版本单独留存历史，重新计算生成新版本并把旧版本置「已替代」；证据不足整体综合状态不硬凑分数，提示「不形成综合得分（证据不足）」并可查看缺测明细（缺少字段 / 期间 / 来源记录）。④设备档案与检查快照：设备节点打开抽屉，上部给设备编码 / 型号 / 所属船舶 / 投用时间 / 厂家 / 归属有效期，下部 最近工况 / 故障记录 / 检修记录 / 现场检查记录 四页签；更换设备按归属时段分别出结果；评估依据弹窗列 28 条阈值与适用工况、规则编号、版本；权限沿用 admin / 中心管理员可评估与复核。⑤实测修掉的问题：证据表列宽与固定操作列遮挡（重排列宽并把操作收进下拉）；缺测设备未进 `deviceGrades`（`buildDeviceEntries` 补 `missingDevices`，覆盖从 11/11 修正为 11/14·25/28）；退回后视图不刷新（`refreshEvals` 浅拷贝一层，绕开 mock 非响应式对象引用）；重算后趋势图空白（`renderChart` 增加容器同一性判断，旧 echarts 实例 dispose 后重建，容器 0 宽延时重试）；指标正常时阈值线落在纵轴外（纵轴 min/max 纳入阈值并留 18% 余量）；失败重试再次失败（`createEval` 新增 `forceOutcome`，`retryEval` 强制 pending）；保养记录补进事件点并落在评估期内。验证（可见 Chrome 9336 + CDP，`_tmp/cdp_shot.js` / `cdp_flow.js`（dialogs / return / failed / insufficient / create）/ `cdp_eval.js`）：侧栏「船舶技术状态评估」紧邻「挖泥船作业效率分析」且面包屑三项；默认示例测量船 V4 已确认、11/14·25/28、综合关注 74.6、三栏 240/310；设备档案抽屉、评估依据 28 条、报告列表 V5~V1、证据来源、历史评估、缺测明细弹窗均正常；三亚501 退回后出「已退回」与「重新计算」→ 新版本 V4 待复核；临高501 失败页重试 → V3 待复核 75.8；澄迈501 证据不足综合状态与 4 台缺测；发起评估前置校验列 3 台缺测并生成 V5 待复核（报告列表 5 行）；确认报告后状态「已确认」并单独留存；风险点击定位设备正常；控制台 0 错误；`vite build` 17.49 s 通过（`TechStatusEvalView` 约 69 kB，仅既有大 chunk 告警）。截图 `_shots/tse-01.png`、`tse-02.png`、`tse-03.png`、`tse-d1-drawer.png`、`tse-d2-rule.png`、`tse-d3-reportlist.png`、`tse-d4-source.png`、`tse-d5-history.png`、`tse-r3-returned.png`、`tse-r5-recomputed.png`、`tse-f1-failed.png`、`tse-f3-retried.png`、`tse-i1-insufficient.png`、`tse-i2-missing-detail.png`、`tse-c1-create.png`、`tse-c2-computing.png`、`tse-c3-pending.png`、`tse-c4-reportlist.png`、`tse-final.png`。
 
 ## 截图（_shots/）
 
@@ -483,6 +510,22 @@ python gen_docs.py   # 重写 docs/database-design.md、docs/api.md
 | `dr10_energy.png` | 能耗与成本 · 燃油 / 电耗 / 单位挖方 / 确认后成本与口径 |
 | `dr9_benchdrill.png` | 点同类对比条形下钻到「船舶 琼港航东方501」后的明细 |
 | `final_verify.png` | 施工数据核对抽屉 · 12 组 56 条、起止时间、等待原因、计量与凭证、核验结果 |
+| `tse-final.png` | 船舶技术状态评估 · 工作台全貌（面包屑 / 三栏 / 风险 / 报告预览） |
+| `tse-d1-drawer.png` | 设备档案抽屉 · 档案字段与最近工况 / 故障 / 检修 / 现场检查四页签 |
+| `tse-d2-rule.png` | 评估依据 · 28 条阈值、适用工况、规则编号与版本 |
+| `tse-d3-reportlist.png` | 评估报告列表 · V5~V1 版本、状态、等级、得分、覆盖与评估人 |
+| `tse-d4-source.png` | 证据来源 · 采集记录与原始 JSON |
+| `tse-d5-history.png` | 设备历史评估 |
+| `tse-r3-returned.png` | 复核退回 · 已退回提示、退回依据与「重新计算」 |
+| `tse-r5-recomputed.png` | 按退回意见重新计算 · 新版本待复核与趋势图 |
+| `tse-f1-failed.png` | 计算失败 · 保留评估条件与重试入口 |
+| `tse-f3-retried.png` | 失败后重试 · 新版本待复核 |
+| `tse-i1-insufficient.png` | 证据不足 · 不形成综合得分与缺测分组 |
+| `tse-i2-missing-detail.png` | 缺测明细 · 缺少字段、期间与来源记录 |
+| `tse-c1-create.png` | 发起评估 · 前置校验列出缺测设备 |
+| `tse-c2-computing.png` | 计算中 · 进度与三步骤 |
+| `tse-c3-pending.png` | 发起评估完成 · 待复核版本 |
+| `tse-c4-reportlist.png` | 发起评估后的报告列表 · 新版本置顶 |
 
 ## 琼州海峡化改造（2026-11-25）
 
