@@ -23,7 +23,6 @@ const EXTRA = {
   '船舶智能机务管理': [
     { title: '安全检查台账', path: '/mro_safety_ledger' }
   ],
-  '养护物资管理': [{ title: '物资总览', path: '/mat-overview' }],
   '统计分析': [{ title: '养护统计报表', path: '/report' }],
   '养护专题图': [
     { title: '养护尺度专题图', path: '/thematic/scale' },
@@ -39,6 +38,10 @@ const HIDDEN = ['plan_project_lib_item', 'spec_project_node', 'spec_project_mont
   'hb_terminal',
   // 安全检查模板 / 单 / 项 已并入「安全检查台账」（/mro_safety_ledger），侧栏不再单独出现
   'mro_check_tpl', 'mro_safety_check', 'mro_safety_check_item',
+  // 发放出库改成手写页面（路由 mat_outbound），模块原名「物资出库单」不再单独出现
+  'mat_outbound',
+  // 领用申请与审核改为手写页面（路由 mat_requisition），模块原名「物资领用申请」不再单独出现
+  'mat_requisition',
   // 「船舶智能机务管理」下原通用 CRUD 页（机务总览 / 船舶设备档案 / 故障记录 / 维保项目配置 / 能耗标杆）
   // 已由定制页取代，侧栏不再出现（路由保留，直接访问仍可打开）
   'mro_device', 'mro_fault', 'mro_maint_item', 'mro_energy_benchmark']
@@ -50,8 +53,10 @@ const REMOVED_GROUPS = ['航标遥控遥测']
 
 // 侧栏标题覆盖：modules.js 是生成器产物（cn 仍为「挖泥作业统计」），
 // 业务已于 2026-11-30 改名为「挖泥船作业效率分析」，只在菜单层覆盖。
+// 「物资品规档案」同步改名为「物资器材台账」（页面已改为定制台账页 /mat_material）。
 const TITLE_OVERRIDE = {
   mro_dredge_efficiency: '挖泥船作业效率分析',
+  mat_material: '物资器材台账',
   // 业务已于 2026-11-30 将「技术状态评估」改为「船舶技术状态评估」，同样只在菜单层覆盖
   mro_tech_status_eval: '船舶技术状态评估',
   // 业务将「维保保养计划」改为「维保计划优化」（原通用 CRUD 页已换成定制页）
@@ -77,13 +82,28 @@ const SUB_ORDER = {
   ]
 }
 
-const NEST = {
+// 整组只保留一个页面：其余子页面（分类/批次/库存/采购/领用/出库/核销/盘点/预测/异常/成本/预警）
+// 已随 5.2.1.5 精简下线；模块仍留在 modules.js（生成器产物），这里按路径白名单过滤，
+// 路由侧同步过滤，菜单与路由保持一致。
+const GROUP_ONLY_PATHS = {
+  '养护物资管理': ['/mat_material', '/mat_query', '/mat_purchase', '/mat_outbound', '/mat_requisition', '/mat_forecast', '/mat_anomaly', '/mat_lifecycle', '/mat_writeoff']
+}
+
+// 模块之外的手写页面：排在 own 之后（台账保持在最上面）
+const EXTRA_AFTER = {
   '养护物资管理': [
-    { title: '台账与库存', paths: ['/mat_material', '/mat_category', '/mat_batch', '/mat_instance', '/mat_stock', '/mat_stock_flow', '/mat_inbound'] },
-    { title: '采购与领用', paths: ['/mat_purchase_apply', '/mat_purchase_apply_item', '/mat_requisition', '/mat_requisition_item', '/mat_requisition_audit'] },
-    { title: '出库核销与盘点', paths: ['/mat_outbound', '/mat_consume_writeoff', '/mat_inventory_check', '/mat_inventory_check_item'] },
-    { title: '预测、异常与成本', paths: ['/mat_demand_forecast', '/mat_abnormal_usage', '/mat_cost_stat', '/mat_alert'] }
-  ],
+    { title: '物资查询统计', path: '/mat_query' },
+    { title: '采购申请审批', path: '/mat_purchase' },
+    { title: '发放出库', path: '/mat_outbound' },
+    { title: '领用申请与审核', path: '/mat_requisition' },
+    { title: '物资需求预测', path: '/mat_forecast' },
+    { title: '异常领用核查', path: '/mat_anomaly' },
+    { title: '生命周期与成本', path: '/mat_lifecycle' },
+    { title: '消耗核查', path: '/mat_writeoff' }
+  ]
+}
+
+const NEST = {
   '养护计划管理': [
     { title: '专项养护计划', paths: ['/plan_project_lib', '/plan_year_key'] },
     { title: '例行养护计划', paths: ['/plan_budget', '/plan_patrol', '/plan_patrol_timed'] }
@@ -155,11 +175,16 @@ const SHIP_KEYS = SHIP_CHILDREN.map((c) => c.path.slice(1))
 const baseGroups = groups
   .filter((group) => group !== BEACON_GROUP && REMOVED_GROUPS.indexOf(group) < 0)
   .map((group) => {
+    const only = GROUP_ONLY_PATHS[group]
+    const allow = (path) => !only || only.indexOf(path) >= 0
     const own = modules
       // biz_beacon 已迁入航标管理，基础数据管理里不再重复出现
       .filter((m) => m.group === group && HIDDEN.indexOf(m.key) < 0 && m.key !== 'biz_beacon' && SHIP_KEYS.indexOf(m.key) < 0)
       .map((m) => ({ title: TITLE_OVERRIDE[m.key] || m.cn, path: '/' + m.key, key: m.key }))
-    const children = nestChildren(group, sortChildren(group, (EXTRA[group] || []).concat(own)))
+      .filter((c) => allow(c.path))
+    const extras = (EXTRA[group] || []).filter((c) => allow(c.path))
+    const after = (EXTRA_AFTER[group] || []).filter((c) => allow(c.path))
+    const children = nestChildren(group, sortChildren(group, extras.concat(own).concat(after)))
     return { title: group, icon: GROUP_ICONS[group] || 'Menu', children }
   })
   .filter((g) => g.children.length)
