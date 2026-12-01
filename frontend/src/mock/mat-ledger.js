@@ -629,7 +629,7 @@ export function issueStock(payload) {
     materialCode: code,
     materialName: m.materialName,
     batchNo: p.batchNo,
-    changeType: '出库',
+    changeType: p.changeType || '出库',
     changeQty: -qty,
     qtyBefore: r2(before),
     qtyAfter: r2(row.qtyOnHand),
