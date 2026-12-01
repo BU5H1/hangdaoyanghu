@@ -8,6 +8,8 @@ __pycache__/
 # 本地临时与调试
 _tmp/
 _tmp_*
+# 本机构建绕行脚本（vite.build.tmp.mjs / _build_check.tmp.mjs），README 有引用但不入库
+*.tmp.mjs
 *.log
 *.pid
 

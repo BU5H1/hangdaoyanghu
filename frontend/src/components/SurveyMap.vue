@@ -108,11 +108,24 @@ function draw() {
 function fitView() {
   if (!map) return
   const pts = props.markers.filter((m) => Number.isFinite(m.lng) && Number.isFinite(m.lat))
-  if (props.fit && pts.length > 1) {
-    const bounds = L.latLngBounds(pts.map((m) => [m.lat, m.lng]))
-    map.fitBounds(bounds.pad(0.45), { animate: false, maxZoom: 13 })
-  } else if (pts.length === 1) {
-    map.setView([pts[0].lat, pts[0].lng], props.zoom, { animate: false })
+  // 区域叠加（polygon/polyline/circle）也要参与取景，否则只有作业范围、没有标记点时地图会停在默认中心
+  const areaPts = []
+  ;(props.areas || []).forEach((a) => {
+    if (Array.isArray(a.path)) {
+      a.path.forEach((p) => { if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) areaPts.push({ lat: p[1], lng: p[0] }) })
+    } else if (Number.isFinite(a.lat) && Number.isFinite(a.lng)) {
+      areaPts.push({ lat: a.lat, lng: a.lng })
+    }
+  })
+  const all = pts.concat(areaPts)
+  if (props.fit && all.length > 1) {
+    const bounds = L.latLngBounds(all.map((m) => [m.lat, m.lng]))
+    // 只有作业范围没有标记点时把视野收紧一些，范围才看得清
+    const pad = pts.length ? 0.45 : 0.12
+    const maxZoom = pts.length ? 13 : 15
+    map.fitBounds(bounds.pad(pad), { animate: false, maxZoom })
+  } else if (all.length === 1) {
+    map.setView([all[0].lat, all[0].lng], props.zoom, { animate: false })
   } else {
     map.setView(props.center, props.zoom, { animate: false })
   }

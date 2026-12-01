@@ -265,6 +265,48 @@ const routes = [
         component: () => import('../views/StationQualityReportView.vue'),
         meta: { title: '质量报告', group: '监测站点管理', ownCrumb: true }
       },
+      {
+        path: 'channel-plan/compile',
+        name: 'channelPlanCompile',
+        component: () => import('../views/PlanCompileView.vue'),
+        meta: { title: '养护计划编制', group: '航道养护计划尺度管理', ownCrumb: true }
+      },
+      {
+        path: 'channel-plan/approval',
+        name: 'channelPlanApproval',
+        component: () => import('../views/PlanApprovalView.vue'),
+        meta: { title: '计划审批与调整', group: '航道养护计划尺度管理', ownCrumb: true }
+      },
+      {
+        path: 'channel-plan/task',
+        name: 'channelPlanTask',
+        component: () => import('../views/TaskCompileView.vue'),
+        meta: { title: '生产任务编制', group: '航道养护计划尺度管理', ownCrumb: true }
+      },
+      {
+        path: 'channel-plan/shift',
+        name: 'channelPlanShift',
+        component: () => import('../views/ShiftScheduleView.vue'),
+        meta: { title: '人员船舶排班', group: '航道养护计划尺度管理', ownCrumb: true }
+      },
+      {
+        path: 'channel-plan/assign',
+        name: 'channelPlanAssign',
+        component: () => import('../views/TaskAssignView.vue'),
+        meta: { title: '任务指派与执行', group: '航道养护计划尺度管理', ownCrumb: true }
+      },
+      {
+        path: 'channel-plan/summary',
+        name: 'channelPlanSummary',
+        component: () => import('../views/PlanSummaryView.vue'),
+        meta: { title: '计划汇总与冲突', group: '航道养护计划尺度管理', ownCrumb: true }
+      },
+      {
+        path: 'channel-plan/progress',
+        name: 'channelPlanProgress',
+        component: () => import('../views/EngineeringProgressView.vue'),
+        meta: { title: '养护工程进度', group: '航道养护计划尺度管理', ownCrumb: true }
+      },
       // 物资总览页已随 5.2.1.5 下线（MatOverviewView 已删除，main 侧新增的该路由不再注册），
       // /mat-overview 由下方 MAT_REDIRECTS 统一回落到物资器材台账 /mat_material。
       {
@@ -403,6 +445,27 @@ router.beforeEach((to) => {
   if (!token && to.path !== '/login') return { path: '/login', query: { redirect: to.fullPath } }
   if (token && to.path === '/login') return { path: '/onemap' }
   return true
+})
+
+// 懒加载路由的 chunk 在重新构建后会被替换：旧标签页点到新菜单时，
+// 浏览器请求的旧 hash 资源已不存在。这里自动重载一次换到新构建，
+// 短时间内重复失败则显示提示卡（index.html 的 __pageFail）。
+const CHUNK_ERROR = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError|Loading chunk/i
+router.onError((err, to) => {
+  const msg = String((err && err.message) || err)
+  console.error('[router-error]', msg)
+  if (CHUNK_ERROR.test(msg)) {
+    const key = 'yh_chunk_reload'
+    const last = Number(sessionStorage.getItem(key) || 0)
+    if (Date.now() - last > 8000) {
+      sessionStorage.setItem(key, String(Date.now()))
+      location.replace(location.pathname + '?v=' + Date.now() + location.hash)
+      return
+    }
+  }
+  if (typeof window.__pageFail === 'function') {
+    window.__pageFail('页面组件加载失败：' + msg + (to && to.fullPath ? '（' + to.fullPath + '）' : ''))
+  }
 })
 
 export default router

@@ -7,6 +7,92 @@
     <!-- 底图瓦片走 HTTP/1.1 每域 6 连接，提前建连可省掉首屏第一块瓦片的 TLS 往返 -->
     <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin />
     <link rel="dns-prefetch" href="https://server.arcgisonline.com" />
+    <script>
+      // 白屏自检：构建更新后旧标签页仍在请求已删除的 hash 资源时，
+      // 浏览器只会得到 404 + 一个空页面。这里统一兜成「可见的提示卡 + 重载」，
+      // 不再让用户面对纯白屏。__pageFail(msg) 也供 main.js / router 的异常处理调用。
+      (function () {
+        var shown = false
+        function card(msg) {
+          if (shown) return
+          if (!document.body) { setTimeout(function () { card(msg) }, 50); return }
+          shown = true
+          var box = document.createElement('div')
+          box.id = 'boot-fail'
+          box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#f2f6fc;font:14px/1.75 -apple-system,"Microsoft YaHei",system-ui,sans-serif;color:#1f2d3d;padding:64px 40px;box-sizing:border-box'
+          box.innerHTML =
+            '<div style="max-width:760px;margin:0 auto;background:#fff;border-radius:8px;padding:26px 30px;box-shadow:0 2px 14px rgba(24,69,160,.12)">' +
+            '<div style="font-size:17px;font-weight:700;color:#1845a0;margin-bottom:10px">页面加载失败</div>' +
+            '<div style="color:#5b6b80;margin-bottom:8px">多数情况是代码重新构建后，当前标签页还在用旧版本的脚本文件（旧的 hash 资源已被删除）。重新加载即可恢复。</div>' +
+            '<div style="color:#8a99ad;font-size:12.5px;line-height:1.6;word-break:break-all;margin-bottom:18px">' + msg + '</div>' +
+            '<button id="boot-reload" style="padding:8px 20px;border:0;border-radius:4px;background:#006fff;color:#fff;cursor:pointer;font-size:13px">重新加载</button>' +
+            '<button id="boot-ignore" style="margin-left:10px;padding:8px 18px;border:1px solid #c9d6e6;border-radius:4px;background:#fff;color:#43526b;cursor:pointer;font-size:13px">先不处理</button>' +
+            '</div>'
+          document.body.appendChild(box)
+          document.getElementById('boot-reload').onclick = function () {
+            location.replace(location.pathname + '?v=' + Date.now() + location.hash)
+          }
+          document.getElementById('boot-ignore').onclick = function () { box.remove(); shown = false }
+        }
+        window.__pageFail = card
+
+        function reloadOnce(msg) {
+          var key = 'yh_chunk_reload'
+          var last = 0
+          try { last = Number(sessionStorage.getItem(key) || 0) } catch (e) {}
+          if (Date.now() - last > 8000) {
+            try { sessionStorage.setItem(key, String(Date.now())) } catch (e) {}
+            location.replace(location.pathname + '?v=' + Date.now() + location.hash)
+            return true
+          }
+          card(msg)
+          return true
+        }
+        window.__reloadOnce = reloadOnce
+
+        var CHUNK = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError|Loading chunk/i
+        // 一般脚本错误只弹一条横幅，不整页遮挡（页面多数还能继续用）；
+        // 资源加载失败、chunk 失效、长时间没渲染出来，才用整页提示卡。
+        function banner(msg) {
+          var bar = document.getElementById('boot-bar')
+          if (!bar) {
+            bar = document.createElement('div')
+            bar.id = 'boot-bar'
+            bar.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99998;max-width:820px;background:#fff7e8;border:1px solid #f7d9a8;color:#8a5a12;border-radius:6px;padding:10px 14px;font:13px/1.6 -apple-system,"Microsoft YaHei",system-ui,sans-serif;box-shadow:0 2px 10px rgba(24,69,160,.12)'
+            document.body.appendChild(bar)
+          }
+          bar.innerHTML = '<b style="margin-right:8px">页面提示</b><span>' + msg + '</span>' +
+            '<button id="boot-bar-reload" style="margin-left:12px;border:0;background:none;color:#006fff;cursor:pointer;font-size:13px">重新加载</button>' +
+            '<button id="boot-bar-close" style="margin-left:6px;border:0;background:none;color:#8a99ad;cursor:pointer;font-size:13px">关闭</button>'
+          document.getElementById('boot-bar-reload').onclick = function () { location.replace(location.pathname + '?v=' + Date.now() + location.hash) }
+          document.getElementById('boot-bar-close').onclick = function () { bar.remove() }
+        }
+        window.__pageNotice = banner
+        window.addEventListener('error', function (e) {
+          var t = e.target
+          if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) {
+            reloadOnce('资源加载失败：' + (t.src || t.href))
+            return
+          }
+          if (e.message) banner('脚本错误：' + e.message)
+        }, true)
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e.reason
+          var m = String((r && (r.message || r)) || '')
+          if (!m || m.indexOf('ResizeObserver') >= 0) return
+          if (CHUNK.test(m)) { reloadOnce('页面资源已更新：' + m); return }
+          banner('未处理的异常：' + m)
+        })
+        window.addEventListener('load', function () {
+          setTimeout(function () {
+            var app = document.getElementById('app')
+            if (app && app.children.length === 0) {
+              reloadOnce('页面 12 秒内未渲染出内容，可能脚本资源已更新或加载失败。')
+            }
+          }, 12000)
+        })
+      })()
+    </script>
   </head>
   <body>
     <div id="app"></div>
