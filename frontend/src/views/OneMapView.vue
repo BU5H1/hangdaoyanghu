@@ -207,6 +207,7 @@
             <div class="mp-main">
               <div class="mp-name">
                 {{ b.name }}<em class="bc-code">{{ b.beaconNo }}</em>
+                <em v-if="b.meta && b.meta.readonly" class="bc-nanbao">南保接入</em>
                 <em v-if="!b.hasCoord" class="bc-nocoord">无坐标</em>
               </div>
             </div>
@@ -225,7 +226,7 @@
               <el-button v-else link type="primary" size="small" @click.stop="focusBeacon(b)">定位</el-button>
             </div>
           </div>
-          <div v-if="!beaconList.length" class="mp-empty">暂无带坐标的航标</div>
+          <div v-if="!beaconList.length" class="mp-empty">{{ beaconLoadError ? '地图数据加载失败，请稍后刷新重试' : '暂无带坐标的航标' }}</div>
         </div>
       </div>
     </div>
@@ -248,6 +249,7 @@
           <div class="bc-d-row"><span>岸别</span><b>{{ bcDetail.bank }}</b></div>
           <div class="bc-d-row"><span>维护单位</span><b>{{ bcDetail.maintain }}</b></div>
           <div class="bc-d-row"><span>数据来源</span><b>{{ bcDetail.source }}</b></div>
+          <div v-if="bcDetail.syncAt" class="bc-d-row"><span>同步时间</span><b>{{ bcDetail.syncAt }}</b></div>
           <div class="bc-d-row"><span>灯质灯色</span><b>{{ bcDetail.light }}</b></div>
           <div class="bc-d-row">
             <span>关联终端</span>
@@ -255,6 +257,9 @@
           </div>
           <div class="bc-d-row"><span>终端编号</span><b>{{ bcDetail.telemetryNo }}</b></div>
           <div class="bc-d-row full"><span>经纬度</span><b>{{ bcDetail.coord || '—' }}</b></div>
+        </div>
+        <div v-if="bcDetail.readonly" class="bc-d-warn">
+          南保接入档案，本地只读：可查看与定位，修改请在南方保障平台办理。
         </div>
         <div v-if="!bcDetail.coord" class="bc-d-warn">
           该航标缺少定位坐标：地图上不显示其点位，右侧列表仍可查看摘要。
@@ -330,6 +335,7 @@ import { BoatIcon, BoatMarker } from '../lib/leaflet.boatmarker'
 import { ElMessage } from 'element-plus'
 import { crud } from '../api'
 import { dicts } from '../config/modules'
+import { ledgerMetaOf } from '../mock/beacon-ledger'
 
 /* 一张图拆成两张：航标图（mode=beacon，仍是 /onemap）与船舶图（mode=vessel，/vessel-map）。
    底图、瓦片预取、省界范围两张图共用，只有左侧图例与右侧面板按模式切换。 */
@@ -339,6 +345,7 @@ const isBeacon = computed(() => props.mode !== 'vessel')
 const mapEl = ref(null)
 const counts = ref({ '0': 0, '1': 0, '2': 0, '3': 0 })
 const beaconList = ref([])
+const beaconLoadError = ref(false)
 const selBeaconId = ref(null)
 const beaconMarkers = new Map()
 const beaconTotal = computed(() =>
@@ -745,9 +752,11 @@ function popupHtml(r) {
   const st = STATUS_MAP[r.status] || { label: '未标注', color: '#94a3b8' }
   const light = [r.lightQuality, r.lightColor].filter(Boolean).join(' · ') || '—'
   const term = terminalInfo(r)
+  const meta = ledgerMetaOf(r)
   let html = '<div class="bp">'
   html += '<div class="bp-title">' + esc(r.name) + '</div>'
   html += '<div class="bp-row"><span>航标编号</span><b>' + esc(r.beaconNo || '—') + '</b></div>'
+  html += '<div class="bp-row"><span>数据来源</span><b>' + esc(meta.sourceLabel) + '</b></div>'
   html += '<div class="bp-row"><span>灯质灯色</span><b>' + esc(light) + '</b></div>'
   html +=
     '<div class="bp-row"><span>状态</span><b><i class="bp-dot" style="background:' +
@@ -773,8 +782,10 @@ async function loadBeacons() {
   try {
     const d = await crud.page('base/beacon', { pageNum: 1, pageSize: 800 })
     records = d.records || []
+    beaconLoadError.value = false
   } catch (e) {
     records = []
+    beaconLoadError.value = true
   }
   const c = { '0': 0, '1': 0, '2': 0, '3': 0 }
   beaconLayer.clearLayers()
@@ -818,6 +829,7 @@ async function loadBeacons() {
       hasTelemetry: r.hasTelemetry,
       status: r.status,
       hasCoord,
+      meta: ledgerMetaOf(r),
       lat: hasCoord ? Number(r.lat) : null,
       lng: hasCoord ? Number(r.lng) : null,
       raw: r
@@ -881,7 +893,9 @@ function openBeaconDetail (b) {
     bank: r.bank || '—',
     loc: [r.district, r.mileage].filter(Boolean).join(' · ') || '—',
     maintain: r.maintainUnit || '—',
-    source: r.hasTelemetry === 'Y' ? '遥测终端' : '人工填报',
+    source: ledgerMetaOf(r).sourceLabel,
+    syncAt: ledgerMetaOf(r).readonly ? ledgerMetaOf(r).syncAt : '',
+    readonly: ledgerMetaOf(r).readonly,
     status: st.label,
     statusColor: st.color,
     light: [r.lightQuality, r.lightColor].filter(Boolean).join(' · ') || '—',
@@ -1658,6 +1672,16 @@ onBeforeUnmount(() => {
 }
 .bc-src {
   color: #6f8cb0 !important;
+}
+.bc-nanbao {
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  border-radius: 3px;
+  font-size: 10.5px;
+  font-style: normal;
+  color: #38bdf8;
+  vertical-align: 1px;
 }
 .bc-nocoord {
   margin-left: 6px;

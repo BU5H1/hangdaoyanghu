@@ -3,14 +3,13 @@
     <div class="tt-head">
       <span class="bar" />
       <h3>终端设备</h3>
-      <span class="sub">一设备一档 · 投用状态与通信状态分离监管</span>
+      <span class="sub">一设备一档 · 投用状态与在线状态分离监管</span>
       <span class="sp" />
       <div class="acts">
         <el-button v-if="can('edit')" type="primary" :icon="Plus" @click="openCreate">新增设备</el-button>
         <el-button :icon="Refresh" @click="refreshAll">刷新</el-button>
       </div>
     </div>
-
 
     <div class="panel">
       <div class="chip-row">
@@ -37,7 +36,7 @@
             <el-option v-for="o in DICTS.useStatus" :key="o.value" :label="o.label" :value="o.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="通信状态">
+        <el-form-item label="在线状态">
           <el-select v-model="query.commStatus" clearable placeholder="全部" style="width: 100px">
             <el-option v-for="o in DICTS.commStatus" :key="o.value" :label="o.label" :value="o.value" />
           </el-select>
@@ -68,30 +67,22 @@
         height="calc(100vh - 486px)"
         @row-dblclick="(row) => goDetail(row)"
       >
-        <el-table-column type="index" label="序号" width="56" />
-        <el-table-column label="序列号" width="140">
-          <template #default="{ row }"><span class="mono">{{ row.sn }}</span></template>
+        <el-table-column label="序列号" width="146">
+          <template #default="{ row }">
+            <div class="sn-cell">
+              <el-link type="primary" :underline="false" class="sn-link mono" @click="goDetail(row)">{{ row.sn }}</el-link>
+              <el-tooltip v-if="isNanbao(row)" content="南保接入 · 只读，修改请在南方保障平台办理" placement="top">
+                <el-tag size="small" type="info" effect="plain" class="nb-tag">南保</el-tag>
+              </el-tooltip>
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column prop="model" label="型号" width="86" />
-        <el-table-column label="固件版本" width="92">
+        <el-table-column prop="model" label="设备型号" width="84" />
+        <el-table-column label="固件版本" width="90">
           <template #default="{ row }"><span class="mono">{{ row.firmware || '—' }}</span></template>
         </el-table-column>
-        <el-table-column prop="installPoint" label="安装位置" min-width="150" show-overflow-tooltip />
-        <el-table-column label="投用状态" width="92">
-          <template #default="{ row }">
-            <el-tag size="small" :type="tagType(dictTone('useStatus', row.useStatus))" effect="light">
-              {{ dictLabel('useStatus', row.useStatus) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="通信状态" width="106">
-          <template #default="{ row }">
-            <el-tag size="small" :type="tagType(dictTone('commStatus', row.commStatus))" effect="light">
-              {{ dictLabel('commStatus', row.commStatus) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="关联航标" min-width="168">
+        <el-table-column prop="installPoint" label="安装位置" min-width="146" show-overflow-tooltip />
+        <el-table-column label="关联航标" min-width="158">
           <template #default="{ row }">
             <div v-if="row.beaconName" class="bind-cell">
               <el-link type="primary" :underline="false" class="beacon-link" @click="goBeacon(row)">
@@ -102,7 +93,7 @@
             <span v-else class="muted">未绑定</span>
           </template>
         </el-table-column>
-        <el-table-column label="最后上报" width="112">
+        <el-table-column label="最后上报" width="104">
           <template #default="{ row }">
             <el-tooltip v-if="row.lastSampleAt" :content="row.lastReport" placement="top">
               <span>{{ fmtRel(row.lastSampleAt) }}</span>
@@ -110,18 +101,47 @@
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>
-        <el-table-column label="来源" width="112">
+        <el-table-column label="在线状态" width="106">
           <template #default="{ row }">
-            <el-tag v-if="isNanbao(row)" size="small" type="info" effect="plain">南保接入 · 只读</el-tag>
-            <span v-else class="muted">自建</span>
+            <el-tooltip :content="commDesc(row)" placement="top">
+              <el-tag size="small" :type="tagType(dictTone('commStatus', row.commStatus))" effect="light">
+                {{ dictLabel('commStatus', row.commStatus) }}
+              </el-tag>
+            </el-tooltip>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="196" fixed="right">
+        <el-table-column label="故障摘要" min-width="158">
           <template #default="{ row }">
-            <el-button link type="primary" @click="goDetail(row)">详情</el-button>
-            <el-button v-if="can('edit') && !isNanbao(row)" link type="primary" @click="openEdit(row)">编辑</el-button>
-            <el-button v-if="can('stop') && !isNanbao(row) && row.useStatus !== 'stopped'" link type="danger" @click="openStop(row)">停用</el-button>
-            <el-button v-if="controlVisible(row)" link type="primary" @click="openControl(row)">控制</el-button>
+            <el-tooltip v-if="faultOf(row).count" placement="top">
+              <template #content>
+                <div v-for="(it, i) in faultOf(row).items" :key="i" class="fault-tip">
+                  {{ it.at }} · {{ it.title }}<br /><span class="fault-tip-d">{{ it.detail }}</span>
+                </div>
+                <div v-if="!faultOf(row).items.length" class="fault-tip">{{ faultOf(row).text }}</div>
+              </template>
+              <span class="fault-cell">
+                <el-tag size="small" :type="faultTone(row)" effect="plain">{{ faultOf(row).count }} 项</el-tag>
+                <span class="fault-text">{{ faultOf(row).text }}</span>
+              </span>
+            </el-tooltip>
+            <span v-else class="muted">无故障</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="投用状态" width="90">
+          <template #default="{ row }">
+            <el-tag size="small" :type="tagType(dictTone('useStatus', row.useStatus))" effect="light">
+              {{ dictLabel('useStatus', row.useStatus) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="186" fixed="right">
+          <template #default="{ row }">
+            <div class="op-cell">
+              <el-button link type="primary" @click="goDetail(row)">详情</el-button>
+              <el-button v-if="can('edit') && !isNanbao(row)" link type="primary" @click="openEdit(row)">编辑</el-button>
+              <el-button v-if="can('stop') && !isNanbao(row) && row.useStatus !== 'stopped'" link type="danger" @click="openStop(row)">停用</el-button>
+              <el-button v-if="controlVisible(row)" link type="primary" @click="openControl(row)">控制</el-button>
+            </div>
           </template>
         </el-table-column>
         <template #empty>
@@ -163,7 +183,7 @@ import TerminalFormDrawer from '../components/TerminalFormDrawer.vue'
 import TerminalStopDialog from '../components/TerminalStopDialog.vue'
 import TerminalControlDrawer from '../components/TerminalControlDrawer.vue'
 import {
-  DICTS, TERMINALS, dictLabel, dictTone, fmtRel, isNanbao, refreshAll as refreshDerived, tagType, useRole
+  DICTS, TERMINALS, dictLabel, dictTone, faultSummaryOf, fmtRel, isNanbao, refreshAll as refreshDerived, tagType, useRole
 } from '../mock/terminals'
 
 const router = useRouter()
@@ -206,7 +226,7 @@ const chips = computed(() => {
     { label: '数据超期', n: count((t) => t.commStatus === 'overdue'), tone: 'warn' },
     { label: '离线', n: count((t) => t.commStatus === 'offline'), tone: 'bad' },
     { label: '未收到数据', n: count((t) => t.commStatus === 'noData'), tone: 'mute' },
-    { label: '未接入', n: count((t) => t.commStatus === 'notConnected'), tone: 'mute' }
+    { label: '有故障摘要', n: count((t) => faultSummaryOf(t.id).count > 0), tone: 'warn' }
   ]
 })
 
@@ -230,8 +250,23 @@ function refreshAll() {
   setTimeout(() => (loading.value = false), 220)
 }
 
+/** 故障摘要：条数 + 最近一条摘要；零条表示无未闭环故障 */
+function faultOf(row) {
+  return faultSummaryOf(row.id)
+}
+function faultTone(row) {
+  if (row.commStatus === 'offline') return 'danger'
+  return 'warning'
+}
+/** 在线状态口径：与详情「通信配置」页签的判定说明一致 */
+function commDesc(row) {
+  const hit = DICTS.commStatus.find((o) => o.value === row.commStatus)
+  const d = hit ? hit.desc : ''
+  return row.lastReport ? d + '（最后上报 ' + row.lastReport + '）' : d
+}
+
 function controlVisible(t) {
-  return can('control') && !!t.controlCapable && !!t.controlAuthorized && (t.controlActions || []).length > 0 && !isNanbao(t)
+  return can('control') && !!t.controlCapable && !!t.controlAuthorized && !!(t.controlActions || []).length && !!t.lastSampleAt && !isNanbao(t)
 }
 
 const formDrawer = ref(false)
@@ -275,8 +310,17 @@ function goDetail(row) {
 .filter-panel :deep(.el-select .el-icon),
 .filter-panel :deep(.el-input__icon) { width: 13px; height: 13px; font-size: 13px; }
 .mono { font-family: Consolas, "Courier New", monospace; font-size: 12px; }
+.sn-cell { display: flex; align-items: center; gap: 6px; }
+.sn-link { font-size: 12px; line-height: 1.3; }
+.sn-link:hover { text-decoration: underline; }
+.nb-tag { flex: none; transform: scale(0.9); transform-origin: left center; }
 .bind-cell { display: flex; flex-direction: column; line-height: 1.4; }
 .beacon-link { font-size: 13px; line-height: 1.3; justify-content: flex-start; }
 .beacon-link:hover { text-decoration: underline; }
+.fault-cell { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+.fault-text { font-size: 12px; color: #b45309; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fault-tip { font-size: 12px; line-height: 1.6; max-width: 320px; }
+.fault-tip-d { color: #c9d6e5; }
+.op-cell { display: flex; align-items: center; white-space: nowrap; }
 .table-panel :deep(.el-pagination) { margin-top: 10px; justify-content: flex-end; }
 </style>
