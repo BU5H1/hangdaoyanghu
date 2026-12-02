@@ -54,9 +54,8 @@
           </el-select>
         </el-form-item>
         <el-form-item label="数据来源">
-          <el-select v-model="query.dataSource" clearable placeholder="全部" style="width: 114px">
-            <el-option label="遥测终端" value="telemetry" />
-            <el-option label="人工填报" value="manual" />
+          <el-select v-model="query.dataSource" clearable placeholder="全部" style="width: 126px">
+            <el-option v-for="o in SOURCE_OPTIONS" :key="o.value" :label="o.label" :value="o.value" />
           </el-select>
         </el-form-item>
         <el-form-item label="状态">
@@ -91,53 +90,91 @@
       </el-button-group>
     </Teleport>
 
-    <div v-if="mode === 'table'" class="panel table-panel">
+    <div v-if="mode === 'table'" class="ledger-body">
+      <div class="panel table-panel ledger-list">
       <el-table
+        ref="tableRef"
         v-loading="loading"
         :data="rows"
         row-key="id"
         stripe
         highlight-current-row
         :row-class-name="rowClassName"
-        height="calc(100vh - 333px)"
+        height="calc(100vh - 352px)"
+        @row-click="onRowClick"
       >
-        <el-table-column type="index" label="序号" width="56" />
-        <el-table-column prop="beaconNo" label="编码" width="110" show-overflow-tooltip />
-        <el-table-column prop="name" label="名称" min-width="140" show-overflow-tooltip>
+        <el-table-column prop="beaconNo" label="编码" width="100" show-overflow-tooltip />
+        <el-table-column prop="name" label="名称" width="108" show-overflow-tooltip>
           <template #default="{ row }">
             <span class="name-cell">{{ row.name }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="beaconType" label="标体类型" width="104">
+        <el-table-column prop="beaconType" label="标体类型" width="76">
           <template #default="{ row }">
             <span :title="row.markerClass">{{ row.beaconType }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="sectionName" label="所属航段" min-width="190" show-overflow-tooltip />
-        <el-table-column label="设标位置" width="170" show-overflow-tooltip>
+        <el-table-column prop="sectionName" label="所属航段" width="116" show-overflow-tooltip />
+        <el-table-column label="设标位置" width="110" show-overflow-tooltip>
           <template #default="{ row }">
             <span class="loc">{{ row.mileage }}<i v-if="row.district" class="loc-sep">·</i>{{ row.district }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="maintainUnit" label="维护单位" width="150" show-overflow-tooltip />
-        <el-table-column label="来源" width="96">
+        <el-table-column prop="maintainUnit" label="维护单位" width="78" show-overflow-tooltip />
+        <el-table-column label="来源" width="74">
           <template #default="{ row }">
-            <span :class="['src', row.hasTelemetry === 'Y' ? 'auto' : 'manual']">{{ row.hasTelemetry === 'Y' ? '遥测终端' : '人工填报' }}</span>
+            <el-tooltip v-if="metaOf(row).readonly" :content="metaOf(row).syncText" placement="top">
+              <span class="src nanbao">南保接入</span>
+            </el-tooltip>
+            <span v-else class="src self">自管</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="92" align="center">
+        <el-table-column label="状态" width="74" align="center">
           <template #default="{ row }">
             <span :class="['bst', statusClass(row.status)]">{{ dictLabel('beacon_status', row.status) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column label="操作" width="186" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" class="op-btn" @click="openDetail(row)">详情</el-button>
-            <el-button link type="primary" class="op-btn" @click="openDepth(row)">水深</el-button>
-            <el-button link type="primary" class="op-btn" @click="openEdit(row)">编辑</el-button>
-            <el-button link type="danger" class="op-btn" @click="removeRow(row)">删除</el-button>
+            <div class="op-cell">
+            <el-button link type="primary" class="op-btn" @click.stop="openDetail(row)">查看</el-button>
+            <el-tooltip v-if="!hasCoord(row)" content="缺少定位坐标，无法在地图上定位" placement="top">
+              <span class="op-disabled"><el-button link type="primary" class="op-btn" disabled>定位</el-button></span>
+            </el-tooltip>
+            <el-button v-else link type="primary" class="op-btn" @click.stop="locate(row)">定位</el-button>
+            <el-button v-if="canEdit(row)" link type="primary" class="op-btn" @click.stop="openEdit(row)">编辑</el-button>
+            <el-dropdown v-if="canEdit(row)" trigger="click" class="op-more" @command="(c) => onRowCommand(c, row)">
+              <el-button link type="primary" class="op-btn">更多</el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="depth">周边水深</el-dropdown-item>
+                  <el-dropdown-item command="stop" :disabled="String(row.status) === '3'">停用</el-dropdown-item>
+                  <el-dropdown-item command="archive" divided>归档</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+            <el-tag v-else size="small" type="info" effect="plain" class="ro-tag">只读</el-tag>
+            </div>
           </template>
         </el-table-column>
+        <template #empty>
+          <div class="tbl-empty">
+            <template v-if="loadError">
+              <div class="e-title">数据加载失败</div>
+              <div class="e-sub">{{ loadError }}</div>
+              <el-button size="small" type="primary" plain @click="load">重试</el-button>
+            </template>
+            <template v-else-if="hasFilter">
+              <div class="e-title">没有符合条件的航标</div>
+              <div class="e-sub">试试清空筛选条件，或换一个航标名称 / 编码关键词。</div>
+              <el-button size="small" plain @click="reset">清空条件</el-button>
+            </template>
+            <template v-else>
+              <div class="e-title">暂无航标档案</div>
+              <div class="e-sub">点击右上角「新增」录入第一座航标。</div>
+            </template>
+          </div>
+        </template>
       </el-table>
 
       <el-pagination
@@ -150,6 +187,44 @@
         @size-change="load"
         @current-change="load"
       />
+      </div>
+
+      <div class="ledger-side">
+        <BeaconMiniMap
+          ref="mapRef"
+          :beacons="mapRows"
+          :report-points="reportPoints"
+          :selected-id="selId"
+          @select="onMapSelect"
+        />
+        <div class="panel sum-card">
+          <template v-if="selRow">
+            <div class="sum-head">
+              <div class="sum-name">{{ selRow.name }}<span class="sum-no">{{ selRow.beaconNo }}</span></div>
+              <span :class="['bst', statusClass(selRow.status)]">{{ dictLabel('beacon_status', selRow.status) }}</span>
+            </div>
+            <div class="sum-grid">
+              <div class="sum-f"><i>标体类型</i><b>{{ selRow.beaconType || '—' }}</b></div>
+              <div class="sum-f"><i>所属航段</i><b>{{ selRow.sectionName || '—' }}</b></div>
+              <div class="sum-f"><i>数据来源</i><b :class="['src', selMeta.sourceKey]">{{ selMeta.sourceLabel }}</b></div>
+              <div class="sum-f"><i>最后更新</i><b>{{ selMeta.syncAt || '—' }}</b></div>
+            </div>
+            <div v-if="selMeta.readonly" class="sum-note">南保接入档案，本地只读 · {{ selMeta.syncText }}</div>
+            <div v-else-if="!selHasCoord" class="sum-note warn">缺少定位坐标，无法在地图上定位</div>
+            <div class="sum-ops">
+              <el-button link type="primary" @click="openDetail(selRow)">查看详情</el-button>
+              <el-tooltip v-if="!selHasCoord" content="缺少定位坐标，无法在地图上定位" placement="top">
+                <span class="op-disabled"><el-button link type="primary" disabled>地图定位</el-button></span>
+              </el-tooltip>
+              <el-button v-else link type="primary" @click="locate(selRow)">地图定位</el-button>
+            </div>
+          </template>
+          <div v-else class="sum-empty">
+            <div class="t">未选中航标</div>
+            <div class="s">在左侧台账选择一行，或点击地图上的航标点位；这里显示同一航标的编码、标名、类型、航段与来源。</div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div v-else v-loading="loading" class="panel card-panel">
@@ -170,8 +245,11 @@
               <el-tag v-if="row.hasTelemetry === 'Y'" size="small" type="success" effect="plain">遥测</el-tag>
             </div>
             <div class="card-ops" @click.stop>
-              <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-              <el-button link type="danger" @click="removeRow(row)">删除</el-button>
+              <template v-if="canEdit(row)">
+                <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+                <el-button link type="danger" @click="stopRow(row)">停用</el-button>
+              </template>
+              <el-tag v-else size="small" type="info" effect="plain">南保接入 · 只读</el-tag>
             </div>
           </div>
         </div>
@@ -188,76 +266,76 @@
       />
     </div>
 
-    <el-dialog v-model="formVisible" :title="formTitle" width="1040px" top="5vh" destroy-on-close class="beacon-form-dialog">
+    <el-drawer v-model="formVisible" :title="formTitle" size="720px" direction="rtl" destroy-on-close class="beacon-drawer">
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="112px" label-position="left" class="beacon-form">
-        <div class="form-sec"><span class="slash">//</span>基本信息</div>
+        <div class="form-sec"><span class="slash">//</span>标识与权属</div>
         <el-row :gutter="16">
-          <el-col :span="8">
-            <el-form-item label="航标编号">
-              <el-input v-model="form.beaconNo" placeholder="请输入航标编号" clearable />
+          <el-col :span="12">
+            <el-form-item label="航标编码" prop="beaconNo">
+              <el-input v-model="form.beaconNo" placeholder="请输入航标编码，如 QZHB0001" clearable />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="航标名称" prop="name">
               <el-input v-model="form.name" placeholder="请输入航标名称" clearable />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="标志大类" prop="markerClass">
               <el-select v-model="form.markerClass" placeholder="请选择标志大类" style="width: 100%">
                 <el-option v-for="o in dictOptions('beacon_class')" :key="o.value" :label="o.label" :value="o.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="航标分类">
               <el-select v-model="form.category" placeholder="请选择航标分类" clearable style="width: 100%">
                 <el-option v-for="o in dictOptions('beacon_category')" :key="o.value" :label="o.label" :value="o.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="航标类型" prop="beaconType">
               <el-select v-model="form.beaconType" placeholder="请选择航标类型" filterable allow-create default-first-option style="width: 100%">
                 <el-option v-for="o in dictOptions('beacon_type')" :key="o.value" :label="o.label" :value="o.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="标志岸别">
               <el-select v-model="form.bank" placeholder="请选择岸别" clearable style="width: 100%">
                 <el-option v-for="o in dictOptions('bank_side')" :key="o.value" :label="o.label" :value="o.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="航道名称">
               <el-input v-model="form.channelName" placeholder="请输入航道名称" clearable />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="所属航段名称">
               <el-input v-model="form.sectionName" placeholder="请输入所属航段名称" clearable />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="航道类型">
               <el-select v-model="form.channelType" placeholder="请选择航道类型" clearable style="width: 100%">
                 <el-option v-for="o in dictOptions('channel_type')" :key="o.value" :label="o.label" :value="o.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="所在行政区划">
               <el-input v-model="form.district" placeholder="请输入所在行政区划" clearable />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="里程桩号">
               <el-input v-model="form.mileage" placeholder="如 K3+021" clearable />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="航标权属">
               <el-select v-model="form.ownership" placeholder="请选择航标权属" clearable style="width: 100%">
                 <el-option v-for="o in dictOptions('beacon_ownership')" :key="o.value" :label="o.label" :value="o.value" />
@@ -266,78 +344,85 @@
           </el-col>
         </el-row>
 
-        <div class="form-sec"><span class="slash">//</span>管理信息</div>
+        <div class="form-sec"><span class="slash">//</span>管理与责任</div>
         <el-row :gutter="16">
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="管理单位" prop="unitName">
               <el-select v-model="form.unitName" placeholder="请选择管理单位" filterable allow-create default-first-option style="width: 100%">
                 <el-option v-for="u in units" :key="u" :label="u" :value="u" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="维护单位">
               <el-input v-model="form.maintainUnit" placeholder="请输入维护单位" clearable />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="是否专用标">
               <el-select v-model="form.isSpecial" placeholder="请选择" clearable style="width: 100%">
                 <el-option v-for="o in dictOptions('yes_no')" :key="o.value" :label="o.label" :value="o.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="是否昼夜标">
               <el-select v-model="form.isNight" placeholder="请选择" clearable style="width: 100%">
                 <el-option v-for="o in dictOptions('yes_no')" :key="o.value" :label="o.label" :value="o.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="配置遥测装置">
               <el-select v-model="form.hasTelemetry" placeholder="请选择" clearable style="width: 100%">
                 <el-option v-for="o in dictOptions('yes_no')" :key="o.value" :label="o.label" :value="o.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="遥测号码">
               <el-input v-model="form.telemetryNo" placeholder="请输入航标遥测号码" clearable />
             </el-form-item>
           </el-col>
         </el-row>
 
-        <div class="form-sec"><span class="slash">//</span>位置与建设</div>
+        <div class="form-sec"><span class="slash">//</span>位置信息</div>
         <el-row :gutter="16">
-          <el-col :span="8">
-            <el-form-item label="经度">
+          <el-col :span="12">
+            <el-form-item label="坐标系">
+              <el-select v-model="form.coordSystem" placeholder="请选择坐标系" style="width: 100%">
+                <el-option v-for="c in COORD_SYSTEMS" :key="c" :label="c" :value="c" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="经度" prop="lng">
               <el-input-number v-model="form.lng" :precision="6" :step="0.001" :controls="false" placeholder="如 110.256000" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
-            <el-form-item label="纬度">
+          <el-col :span="12">
+            <el-form-item label="纬度" prop="lat">
               <el-input-number v-model="form.lat" :precision="6" :step="0.001" :controls="false" placeholder="如 20.030000" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="设标日期">
               <el-date-picker v-model="form.establishDate" type="date" value-format="YYYY-MM-DD" placeholder="请选择设标日期" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="最近改造时间">
               <el-date-picker v-model="form.rebuildDate" type="date" value-format="YYYY-MM-DD" placeholder="请选择改造时间" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="标志结构">
               <el-select v-model="form.structure" placeholder="请选择标志结构" clearable style="width: 100%">
                 <el-option v-for="o in dictOptions('beacon_structure')" :key="o.value" :label="o.label" :value="o.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="状态">
               <el-select v-model="form.status" placeholder="请选择状态" clearable style="width: 100%">
                 <el-option v-for="o in dictOptions('beacon_status')" :key="o.value" :label="o.label" :value="o.value" />
@@ -346,23 +431,23 @@
           </el-col>
         </el-row>
 
-        <div class="form-sec"><span class="slash">//</span>助航信息</div>
+        <div class="form-sec"><span class="slash">//</span>标体与灯光</div>
         <el-row :gutter="16">
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="灯质">
               <el-select v-model="form.lightQuality" placeholder="请选择灯质" filterable allow-create default-first-option style="width: 100%">
                 <el-option v-for="o in dictOptions('light_quality')" :key="o.value" :label="o.label" :value="o.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="灯色">
               <el-select v-model="form.lightColor" placeholder="请选择灯色" filterable allow-create default-first-option clearable style="width: 100%">
                 <el-option v-for="c in lightColors" :key="c" :label="c" :value="c" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="射程(海里)">
               <el-input-number v-model="form.lightRange" :precision="1" :step="0.5" :min="0" :controls="false" placeholder="如 2.5" style="width: 100%" />
             </el-form-item>
@@ -380,10 +465,12 @@
         </el-row>
       </el-form>
       <template #footer>
-        <el-button @click="formVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="submitForm">保存</el-button>
+        <div class="drawer-footer">
+          <el-button @click="formVisible = false">取消</el-button>
+          <el-button type="primary" :loading="saving" @click="submitForm">保存</el-button>
+        </div>
       </template>
-    </el-dialog>
+    </el-drawer>
 
     <el-dialog v-model="detailVisible" width="1100px" top="6vh" class="beacon-detail" destroy-on-close>
       <template #header>
@@ -394,11 +481,16 @@
           </div>
           <div class="dt-head-meta">
             <span class="dt-m"><i>编码</i><b>{{ current.beaconNo || '—' }}</b></span>
-            <span class="dt-m"><i>来源</i><b>{{ sourceText }}</b></span>
+            <span class="dt-m"><i>来源</i><b :class="['src', currentMeta.sourceKey]">{{ currentMeta.sourceLabel }}</b></span>
+            <span v-if="currentMeta.readonly" class="dt-m"><i>同步</i><b>{{ currentMeta.syncAt }}</b></span>
             <span class="dt-m"><i>最后更新</i><b>{{ lastUpdateText }}</b></span>
           </div>
         </div>
       </template>
+
+      <div v-if="current && currentMeta.readonly" class="dt-readonly">
+        该航标档案由南保平台接入，本地只读，可查看与定位；修改请在南保平台办理。<span class="dt-ro-time">{{ currentMeta.syncText }}</span>
+      </div>
 
       <div v-if="current" class="detail-body">
         <div class="detail-left">
@@ -490,6 +582,7 @@
       </div>
 
       <template #footer>
+        <el-button type="primary" plain @click="goBindConfig(current)">绑定配置</el-button>
         <el-button @click="detailVisible = false">关闭</el-button>
       </template>
     </el-dialog>
@@ -545,6 +638,18 @@ import { Download, Grid, Plus, Refresh, Search, Tickets } from '@element-plus/ic
 import { dicts } from '../config/modules'
 import { crud } from '../api'
 import { BEACONS, eventsOf, ordersOf, REPLACEMENTS, dLabel } from '../mock/beacon-ops.js'
+import {
+  COORD_SYSTEMS,
+  SOURCE_OPTIONS,
+  archiveRelationsOf,
+  checkCoord,
+  coordSystemOf,
+  hasCoord,
+  ledgerMetaOf,
+  reportPointOf,
+  setCoordSystem
+} from '../mock/beacon-ledger.js'
+import BeaconMiniMap from '../components/BeaconMiniMap.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -561,6 +666,61 @@ const query = reactive({ unitName: '', beaconFilter: '', sectionName: '', dataSo
 const sectionOptions = ref([])
 // 顶部统计条：在用/停用属启用状态（在用=非「已撤除」），异常属运行状态（失常），两者可同时出现
 const stats = reactive({ total: 0, inUse: 0, stopped: 0, abnormal: 0 })
+
+/* 角色与权限：演示环境固定 admin（养护管理员）；停用/归档按权限显隐，南保接入档案一律只读 */
+const CURRENT_ROLE = 'admin'
+const PERMS = { admin: ['edit', 'stop', 'archive'], ops: ['edit', 'stop'], viewer: [] }
+const loadError = ref('')
+const selId = ref(null)
+const tableRef = ref(null)
+const mapRef = ref(null)
+function can(p) { return (PERMS[CURRENT_ROLE] || []).indexOf(p) >= 0 }
+function metaOf(row) { return ledgerMetaOf(row) }
+function canEdit(row) { return can('edit') && !metaOf(row).readonly }
+function onRowClick(row) { selId.value = row.id }
+function onMapSelect(id) {
+  selId.value = id
+  const row = rows.value.find((r) => String(r.id) === String(id))
+  if (row && tableRef.value) tableRef.value.setCurrentRow(row)
+}
+function locate(row) {
+  if (!hasCoord(row)) { ElMessage.warning('缺少定位坐标，无法在地图上定位'); return }
+  selId.value = row.id
+  if (tableRef.value) tableRef.value.setCurrentRow(row)
+  nextTick(() => { if (mapRef.value) mapRef.value.focus(row) })
+}
+function onRowCommand(cmd, row) {
+  if (cmd === 'depth') openDepth(row)
+  else if (cmd === 'stop') stopRow(row)
+  else if (cmd === 'archive') archiveRow(row)
+}
+async function stopRow(row) {
+  if (String(row.status) === '3') { ElMessage.info('该航标已是停用状态'); return }
+  try {
+    await ElMessageBox.confirm('停用后「' + row.name + '」状态记为已撤除，统计计入停用；台账仍可查看与定位。确定停用吗？', '停用确认', { type: 'warning', confirmButtonText: '停用' })
+  } catch (e) { return }
+  try {
+    await crud.update('base/beacon', { id: row.id, status: '3' })
+    ElMessage.success('已停用')
+    await load()
+    await loadStats()
+  } catch (e) { ElMessage.error('停用失败：' + (e?.message || '未知错误')) }
+}
+async function archiveRow(row) {
+  const rel = archiveRelationsOf(row)
+  const html = '归档后「' + row.name + '」将从台账中隐藏，关联数据保留备查。<br/>关联终端 ' + rel.terminals + ' 台 · 养护作业 ' + rel.orders + ' 单 · 预警记录 ' + rel.alarms + ' 条'
+  try {
+    await ElMessageBox.confirm(html, '归档确认', { type: 'warning', dangerouslyUseHTMLString: true, confirmButtonText: '归档' })
+  } catch (e) { return }
+  try {
+    await crud.remove('base/beacon', row.id)
+    ElMessage.success('已归档')
+    if (String(selId.value) === String(row.id)) selId.value = null
+    if (rows.value.length === 1 && pageNum.value > 1) pageNum.value -= 1
+    await load()
+    await loadStats()
+  } catch (e) { ElMessage.error('归档失败：' + (e?.message || '未知错误')) }
+}
 
 const detailVisible = ref(false)
 const mapVisible = ref(false)
@@ -594,6 +754,7 @@ function emptyForm() {
     isNight: 'N',
     hasTelemetry: 'N',
     telemetryNo: '',
+    coordSystem: 'CGCS2000 国家大地坐标系',
     lng: null,
     lat: null,
     establishDate: '',
@@ -608,11 +769,36 @@ function emptyForm() {
   }
 }
 const form = reactive(emptyForm())
+async function checkBeaconNoUnique(rule, value, cb) {
+  const v = (value || '').trim()
+  if (!v) { cb(); return }
+  try {
+    const d = await crud.page('base/beacon', { pageNum: 1, pageSize: 1, beaconNo: v })
+    const hit = (d.records || [])[0]
+    if (hit && String(hit.id) !== String(form.id || '')) cb(new Error('该编码已被「' + hit.name + '」占用，请更换'))
+    else cb()
+  } catch (e) { cb() }
+}
+function validateCoord(rule, value, cb) {
+  const msg = checkCoord(form.lng, form.lat)
+  if (!msg) return cb()
+  // 按提示指向的坐标轴挂错误，避免经/纬两个校验器重复报同一条
+  const axis = msg.startsWith('经度') ? 'lng' : msg.startsWith('纬度') ? 'lat' : ''
+  if (axis && rule.field !== axis) return cb()
+  if (!axis && rule.field !== 'lng') return cb()
+  cb(new Error(msg))
+}
 const formRules = {
+  beaconNo: [
+    { required: true, message: '请输入航标编码', trigger: 'blur' },
+    { validator: checkBeaconNoUnique, trigger: 'blur' }
+  ],
   name: [{ required: true, message: '请输入航标名称', trigger: 'blur' }],
   markerClass: [{ required: true, message: '请选择标志大类', trigger: 'change' }],
   beaconType: [{ required: true, message: '请选择航标类型', trigger: 'change' }],
-  unitName: [{ required: true, message: '请选择管理单位', trigger: 'change' }]
+  unitName: [{ required: true, message: '请选择管理单位', trigger: 'change' }],
+  lng: [{ validator: validateCoord, trigger: 'blur' }],
+  lat: [{ validator: validateCoord, trigger: 'blur' }]
 }
 
 
@@ -738,9 +924,17 @@ const paneBlocks = computed(() => {
   const hit = DETAIL_TABS.find((t) => t.name === detailTab.value)
   return (hit && hit.blocks) || []
 })
-const sourceText = computed(() => ((current.value || {}).hasTelemetry === 'Y' ? '遥测终端' : '人工填报'))
+const selRow = computed(() => rows.value.find((r) => String(r.id) === String(selId.value)) || null)
+const selMeta = computed(() => (selRow.value ? ledgerMetaOf(selRow.value) : { sourceKey: 'self', sourceLabel: '自管' }))
+const selHasCoord = computed(() => (selRow.value ? hasCoord(selRow.value) : false))
+const mapRows = computed(() => rows.value)
+const reportPoints = computed(() => rows.value.map((r) => reportPointOf(r)).filter(Boolean))
+const currentMeta = computed(() => (current.value ? ledgerMetaOf(current.value) : { sourceKey: 'self', sourceLabel: '自管' }))
+const hasFilter = computed(() => !!(query.keyword || query.beaconFilter || query.unitName || query.sectionName || query.dataSource || query.status))
+const sourceText = computed(() => currentMeta.value.sourceLabel || '—')
 const lastUpdateText = computed(() => {
   const c = current.value || {}
+  if (currentMeta.value.readonly && currentMeta.value.syncAt) return currentMeta.value.syncAt
   return c.updateTime || c.createTime || '—'
 })
 const jzId = computed(() => {
@@ -828,12 +1022,28 @@ async function load() {
       p.orLikeCols = 'name,beaconNo'
       p.orLikeVal = kw
     }
-    const d = await crud.page('base/beacon', p)
-    rows.value = d.records || []
-    total.value = Number(d.total || 0)
+    // 数据来源（自管 / 南保接入）由终端档案推导，biz_beacon 无该列：先取全量前端筛选，再按页切分
+    let records = []
+    let count = 0
+    if (query.dataSource) {
+      const d = await crud.page('base/beacon', { ...p, pageNum: 1, pageSize: 500 })
+      const all = (d.records || []).filter((r) => ledgerMetaOf(r).sourceKey === query.dataSource)
+      count = all.length
+      const start = (pageNum.value - 1) * pageSize.value
+      records = all.slice(start, start + pageSize.value)
+    } else {
+      const d = await crud.page('base/beacon', p)
+      records = d.records || []
+      count = Number(d.total || 0)
+    }
+    rows.value = records
+    total.value = count
+    loadError.value = ''
+    if (selId.value && !records.some((r) => String(r.id) === String(selId.value))) selId.value = null
   } catch (e) {
     rows.value = []
     total.value = 0
+    loadError.value = (e && e.response && e.response.data && e.response.data.msg) || (e && e.message) || '台账接口不可用'
   } finally {
     loading.value = false
   }
@@ -891,6 +1101,7 @@ function reset() {
 }
 
 function openDetail(row) {
+  selId.value = row.id
   current.value = row
   detailTab.value = 'basic'
   detailVisible.value = true
@@ -925,6 +1136,7 @@ function openEdit(row) {
     if (row[k] !== undefined) form[k] = row[k]
   })
   form.id = row.id
+  form.coordSystem = coordSystemOf(row.beaconNo) || COORD_SYSTEMS[0]
   formTitle.value = '编辑航标'
   formVisible.value = true
   nextTick(() => formRef.value?.clearValidate())
@@ -937,6 +1149,8 @@ async function submitForm() {
   saving.value = true
   try {
     const body = { ...form }
+    delete body.coordSystem
+    if (form.beaconNo) setCoordSystem(form.beaconNo, form.coordSystem)
     const nullable = ['beaconNo', 'channelName', 'sectionName', 'district', 'mileage', 'maintainUnit',
       'telemetryNo', 'lightQuality', 'lightColor', 'lightPeriod', 'remark', 'establishDate', 'rebuildDate']
     nullable.forEach((k) => { if (body[k] === '') body[k] = null })
@@ -1026,13 +1240,33 @@ function rowClassName({ row }) {
 watch(
   () => route.query.kw,
   (kw) => {
-    if (kw && String(kw).trim() && applyRouteFocus()) load()
+    if (kw && String(kw).trim() && applyRouteFocus()) load().then(openDetailByQuery)
   }
 )
 
+watch(
+  () => route.query.openDetail,
+  (v) => {
+    if (String(v || '') === '1') openDetailByQuery()
+  }
+)
+
+// 深链直接打开详情：?kw=编码&openDetail=1（绑定配置页点击航标编码/从绑定入口跳转）
+function openDetailByQuery() {
+  if (String(route.query.openDetail || '') !== '1' || !highlightNo.value) return
+  const hit = rows.value.find((r) => r.beaconNo === highlightNo.value)
+  if (hit) openDetail(hit)
+}
+
+function goBindConfig(row) {
+  if (!row) return
+  detailVisible.value = false
+  router.push({ path: '/terminal-bindings', query: { beaconId: row.id, beaconNo: row.beaconNo } })
+}
+
 onMounted(() => {
   applyRouteFocus()
-  load()
+  load().then(openDetailByQuery)
   loadStats()
   loadUnits()
   // #crumb-actions 由 AppLayout 渲染，首屏挂载时父级 DOM 尚未插入 document，
@@ -1048,7 +1282,10 @@ onMounted(() => {
   0% { background: #cfe0ff; }
   100% { background: #e8f1ff; }
 }
-.op-btn { padding: 0; margin-left: 10px; }
+.op-btn { padding: 0; margin-left: 8px; }
+.op-cell { display: flex; align-items: center; white-space: nowrap; }
+.op-cell .el-button { margin-left: 6px; }
+.op-cell .el-button:first-child { margin-left: 0; }
 .op-btn + .op-btn { margin-left: 10px; }
 .loc {
   color: #4a5a6e;
@@ -1529,4 +1766,66 @@ onMounted(() => {
   color: #9aa8bd;
   font-size: 13px;
 }
+
+/* 台账 + 地图联动：左侧分页台账，右侧上半区小地图、下半区选中航标摘要 */
+.ledger-body {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: 0;
+}
+.ledger-list { flex: 1 1 auto; min-width: 0; }
+.ledger-side {
+  flex: 0 0 340px;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sum-card { padding: 12px 14px; min-height: 160px; }
+.sum-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sum-name {
+  display: flex; align-items: baseline; gap: 8px; min-width: 0;
+  font-size: 15px; font-weight: 600; color: #1845a0;
+}
+.sum-no {
+  font-size: 12px; color: #7b8ca6;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+.sum-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px; margin-top: 12px;
+}
+.sum-f { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sum-f i { font-style: normal; font-size: 12px; color: #8a99ad; }
+.sum-f b {
+  font-weight: 500; font-size: 13px; color: #2c3e50;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sum-note {
+  margin-top: 10px; padding: 6px 9px; border-radius: 4px;
+  background: #f2f7ff; border: 1px solid #dbe8fb;
+  color: #3f5a86; font-size: 12px; line-height: 1.5;
+}
+.sum-note.warn { background: #fff7e8; border-color: #ffe0b0; color: #8a5a00; }
+.sum-ops { margin-top: 10px; display: flex; align-items: center; gap: 10px; }
+.sum-empty { padding: 12px 2px 4px; }
+.sum-empty .t { font-size: 14px; font-weight: 600; color: #42566f; margin-bottom: 6px; }
+.sum-empty .s { font-size: 12.5px; color: #8a99ad; line-height: 1.7; }
+.op-disabled { display: inline-block; cursor: not-allowed; }
+.op-more { margin-left: 6px; }
+.ro-tag { margin-left: 10px; }
+.tbl-empty { padding: 34px 12px 26px; text-align: center; }
+.tbl-empty .e-title { font-size: 14px; font-weight: 600; color: #42566f; margin-bottom: 6px; }
+.tbl-empty .e-sub { font-size: 12.5px; color: #8a99ad; line-height: 1.7; margin-bottom: 12px; }
+.src.self { color: #1845a0; }
+.src.nanbao { color: #8a5a00; }
+.dt-readonly {
+  margin: 0 0 12px; padding: 8px 12px; border-radius: 5px;
+  background: #fff7e8; border: 1px solid #ffe0b0;
+  color: #8a5a00; font-size: 12.5px; line-height: 1.6;
+}
+.dt-ro-time { margin-left: 8px; color: #a97b1f; }
+.drawer-footer { display: flex; justify-content: flex-end; gap: 8px; }
+.beacon-drawer :deep(.el-drawer__body) { padding: 18px 20px 8px; overflow-y: auto; }
 </style>

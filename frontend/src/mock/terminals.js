@@ -907,5 +907,45 @@ export function advanceReceipt(logId) {
   return log
 }
 
+/* ============ 故障摘要 / 遥控可用性（§3.1 列表、§4 授权控制） ============ */
+
+/**
+ * 故障摘要：列表列与详情「故障摘要」共用。
+ * 取该设备故障类日志的条数与最近一条标题；没有日志时回落到档案里的 faultSummary 文本
+ * （演示数据里台账是人工/南保接入的摘要，不一定有对应告警单）。
+ */
+export function faultSummaryOf(terminalId) {
+  const term = terminalById(terminalId)
+  if (!term) return { count: 0, text: '', items: [] }
+  const faults = TERMINAL_LOGS.filter((l) => l.terminalId === terminalId && l.type === 'fault')
+  if (faults.length) {
+    return { count: faults.length, text: term.faultSummary || faults[0].title, items: faults }
+  }
+  if (term.faultSummary) return { count: 1, text: term.faultSummary, items: [] }
+  return { count: 0, text: '', items: [] }
+}
+
+/**
+ * 遥控入口不可用的原因（§4 授权控制场景）：
+ * role=当前账号无遥控授权；capable=设备不支持远控；auth=设备未取得遥控授权；
+ * noTelemetry=暂无遥测（未接入/从未上报，无法确认在线）；actions=无可用动作；''=可用。
+ */
+export function controlStateOf(term, canControl) {
+  if (!term || !canControl) return 'role'
+  if (!term.controlCapable) return 'capable'
+  if (!term.controlAuthorized) return 'auth'
+  if (!term.lastSampleAt || term.commStatus === 'noData' || term.commStatus === 'notConnected') return 'noTelemetry'
+  if (!(term.controlActions || []).length) return 'actions'
+  return ''
+}
+
+export const CONTROL_STATE_TEXT = {
+  role: { title: '无操作权限', text: '当前账号没有遥控操作授权，控制入口不开放。', hint: '请联系管理员为账号开通「遥控操作」权限后重试。' },
+  capable: { title: '设备无控制能力', text: '该型号终端不支持远程控制，仅可查看遥测与档案。', hint: '如需远控，请更换支持遥控的终端，或改由现场处理。' },
+  auth: { title: '未取得遥控授权', text: '设备本身支持远控，但尚未取得遥控授权，控制入口不开放。', hint: '请在「绑定配置」完成控制能力核验并取得授权后再操作。' },
+  noTelemetry: { title: '暂无遥测上报', text: '设备未接入或从未上报有效数据，无法确认在线，禁止下发控制指令。', hint: '待设备首次上报、通信状态恢复在线后再操作。' },
+  actions: { title: '无可用控制动作', text: '设备能力已确认，但当前没有可下发的控制动作。', hint: '请补充设备可用动作，或联系厂家确认固件能力。' },
+  '': { title: '可远程控制', text: '设备能力、遥控授权与遥测状态均满足条件，可下发已确认的控制动作。', hint: '' }
+}
 /* 初始化：把已到预定失效时间的关系转入历史 */
 sweepExpiredBindings()
