@@ -234,6 +234,26 @@ baseGroups.splice(scaleWarnAnchor < 0 ? baseGroups.length : scaleWarnAnchor + 1,
   children: SCALE_WARN_CHILDREN
 })
 
+// 航道养护巡查信息管理：5.2.1.8 新增的一级菜单，位于「航道养护尺度管理」之后。
+// 八个页面覆盖巡查设备档案、计划编制、现场记录、异常处置、成果归档、报告生成、多期对比与问题库。
+const PATROL_GROUP = '航道养护巡查信息管理'
+const PATROL_CHILDREN = [
+  { title: '巡查设备管理', path: '/patrol/device' },
+  { title: '航道养护巡查计划编制台账', path: '/patrol/plan' },
+  { title: '航道现场巡查记录登记台账', path: '/patrol/record' },
+  { title: '巡查异常发现自动关联处置流程', path: '/patrol/event' },
+  { title: '航道巡查成果资料归档台账', path: '/patrol/archive' },
+  { title: '巡查报告自动生成', path: '/patrol/report' },
+  { title: '多期巡查对比分析', path: '/patrol/compare' },
+  { title: '巡查问题库建设', path: '/patrol/library' }
+]
+const patrolAnchor = baseGroups.findIndex((g) => g.title === '航道养护尺度管理')
+baseGroups.splice(patrolAnchor < 0 ? baseGroups.length : patrolAnchor + 1, 0, {
+  title: PATROL_GROUP,
+  icon: GROUP_ICONS[PATROL_GROUP] || 'DocumentChecked',
+  children: PATROL_CHILDREN
+})
+
 export const menuGroups = baseGroups
 
 export const flatMenu = menuGroups.reduce((acc, g) => acc.concat(g.children.reduce((a, c) => a.concat(c.folder ? c.children : [c]), [])), [])

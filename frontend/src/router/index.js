@@ -376,6 +376,54 @@ const routes = [
         component: () => import('../views/ScaleThresholdView.vue'),
         meta: { title: '预警阈值配置', group: '航道养护尺度预警管理', ownCrumb: true }
       },
+      {
+        path: 'patrol/device',
+        name: 'patrolDevice',
+        component: () => import('../views/PatrolDeviceView.vue'),
+        meta: { title: '巡查设备管理', group: '航道养护巡查信息管理', ownCrumb: true }
+      },
+      {
+        path: 'patrol/plan',
+        name: 'patrolPlan',
+        component: () => import('../views/PatrolPlanView.vue'),
+        meta: { title: '航道养护巡查计划编制台账', group: '航道养护巡查信息管理', ownCrumb: true }
+      },
+      {
+        path: 'patrol/record',
+        name: 'patrolRecord',
+        component: () => import('../views/PatrolRecordView.vue'),
+        meta: { title: '航道现场巡查记录登记台账', group: '航道养护巡查信息管理', ownCrumb: true }
+      },
+      {
+        path: 'patrol/event',
+        name: 'patrolEvent',
+        component: () => import('../views/PatrolEventView.vue'),
+        meta: { title: '巡查异常发现自动关联处置流程', group: '航道养护巡查信息管理', ownCrumb: true }
+      },
+      {
+        path: 'patrol/archive',
+        name: 'patrolArchive',
+        component: () => import('../views/PatrolArchiveView.vue'),
+        meta: { title: '航道巡查成果资料归档台账', group: '航道养护巡查信息管理', ownCrumb: true }
+      },
+      {
+        path: 'patrol/report',
+        name: 'patrolReport',
+        component: () => import('../views/PatrolReportView.vue'),
+        meta: { title: '巡查报告自动生成', group: '航道养护巡查信息管理', ownCrumb: true }
+      },
+      {
+        path: 'patrol/compare',
+        name: 'patrolCompare',
+        component: () => import('../views/PatrolCompareView.vue'),
+        meta: { title: '多期巡查对比分析', group: '航道养护巡查信息管理', ownCrumb: true }
+      },
+      {
+        path: 'patrol/library',
+        name: 'patrolLibrary',
+        component: () => import('../views/PatrolLibraryView.vue'),
+        meta: { title: '巡查问题库建设', group: '航道养护巡查信息管理', ownCrumb: true }
+      },
       ...moduleRoutes
     ]
   },

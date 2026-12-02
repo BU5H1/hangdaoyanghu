@@ -1,0 +1,162 @@
+/* 5.2.1.8 航道养护巡查信息管理 —— 八个页面的共用样式
+   通用页面骨架（面包屑 / 标题 / KPI / 筛选 / 面板 / 字段 / 空态 / 时间线）沿用 5.2.1.6 的 sw-* 前缀，
+   本文件只补巡查业务特有的组件，统一前缀 pi-，避免与 sw-/station-/terminal-/beacon- 冲突。 */
+
+/* ---------------------------------------------------------------- 通用 */
+/* KPI 卡片被点选后的选中态（五页共用的过滤入口） */
+.sw-kpi.on { background: #f2f8ff; box-shadow: inset 0 0 0 1px #006fff; border-radius: 4px; }
+.sw-kpi { cursor: pointer; }
+
+.pi-view-switch { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.pi-map-panel { position: relative; }
+.pi-map { height: 560px; border-radius: 4px; overflow: hidden; background: #eaf1fa; }
+.pi-map.sm { height: 300px; }
+.pi-map.big { height: 640px; }
+.pi-map-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #5b6b80; margin-top: 8px; }
+.pi-map-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+.pi-noloc { border-top: 1px dashed #e6edf6; margin-top: 10px; padding-top: 8px; font-size: 12px; color: #a06a00; line-height: 1.7; }
+
+/* 设备地图点位 */
+.pi-dev-dot i {
+  display: block; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(16, 68, 145, .25), 0 1px 4px rgba(0, 0, 0, .25);
+}
+/* 带时标的设备点位：圆点 + 最近上报时间（MM-DD HH:mm），未接入显示「未接入」 */
+.pi-dev-mark { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.pi-dev-mark i {
+  display: block; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(16, 68, 145, .25), 0 1px 4px rgba(0, 0, 0, .25);
+}
+.pi-dev-mark span {
+  font-size: 10px; line-height: 1.2; white-space: nowrap; color: #22364d;
+  background: rgba(255, 255, 255, .92); border: 1px solid #cdd9e8; border-radius: 3px; padding: 1px 3px;
+}
+/* 计划编制：路线点位标记（divIcon 内容在组件 scoped 样式之外） */
+.pl-mark-wrap { background: transparent; border: 0; }
+.pl-mark { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; font-size: 12px; font-weight: 700; color: #fff; background: #2f6fed; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
+.pl-mark.kp { background: #e6a23c; }
+.pl-mark.bad { background: #f56c6c; }
+.pi-last-report { margin-top: 2px; font-size: 12px; }
+.pi-pager { display: flex; justify-content: flex-end; padding: 10px 2px 0; }
+.pi-maint-task { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 3px 0; font-size: 12px; }
+.pi-form .el-form-item { margin-bottom: 14px; }
+.pi-form .sw-note { margin-top: 0; }
+.pin-label {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px;
+  padding: 0 3px; border-radius: 9px; background: #006fff; color: #fff; font-size: 11px; font-weight: 700;
+  border: 1px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+}
+.pin-label.gray { background: #8a99ad; }
+.pin-label.red { background: #e04a4a; }
+.pin-label.amber { background: #e6a20b; }
+.pin-label.green { background: #019c6c; }
+.pin-label.line { background: #fff; color: #006fff; border: 1px solid #006fff; }
+.pi-flag { position: relative; width: 16px; height: 20px; }
+.pi-flag::before {
+  content: ""; position: absolute; left: 3px; top: 0; width: 2px; height: 20px; background: #33475f; border-radius: 1px;
+}
+.pi-flag::after {
+  content: ""; position: absolute; left: 5px; top: 0; width: 10px; height: 8px; background: #006fff;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+/* ---------------------------------------------------------------- 摘要吸顶条 */
+.pi-hero { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
+.pi-hero-cell { padding: 2px 10px; border-left: 1px dashed #e6edf6; min-width: 0; }
+.pi-hero-cell:first-child { border-left: 0; padding-left: 0; }
+.pi-hero-cell .k { font-size: 11px; color: #8a99ad; }
+.pi-hero-cell .v { font-size: 13px; color: #1f2d3d; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pi-hero-sticky { position: sticky; top: 0; z-index: 6; background: #fff; }
+.pi-hero-note { font-size: 12px; color: #8a99ad; margin-top: 6px; }
+
+/* ---------------------------------------------------------------- 计划编制向导 */
+.pi-steps { display: flex; align-items: center; gap: 0; margin-bottom: 14px; }
+.pi-step { display: flex; align-items: center; gap: 8px; padding: 6px 16px 6px 0; font-size: 13px; color: #8a99ad; }
+.pi-step .no {
+  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+  border-radius: 50%; border: 1px solid #cfd9e6; font-size: 12px; color: #8a99ad; background: #fff;
+}
+.pi-step.on { color: #1845a0; font-weight: 700; }
+.pi-step.on .no { background: #006fff; border-color: #006fff; color: #fff; }
+.pi-step.done .no { background: #edfaf4; border-color: #a9e3cd; color: #0d6b4c; }
+.pi-step-line { flex: 1; height: 1px; background: #e6edf6; margin-right: 16px; }
+.pi-dates { max-height: 190px; overflow: auto; border: 1px solid #eef2f8; border-radius: 4px; padding: 6px 10px; }
+.pi-date-line { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 24px; border-bottom: 1px dashed #f0f4fa; }
+.pi-date-line:last-child { border-bottom: 0; }
+
+.pi-route-list { border: 1px solid #eef2f8; border-radius: 4px; padding: 4px 8px; }
+.pi-route-item {
+  display: flex; align-items: center; gap: 8px; padding: 7px 2px; border-bottom: 1px dashed #eef2f8; font-size: 12px;
+}
+.pi-route-item:last-child { border-bottom: 0; }
+.pi-route-item .no {
+  display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%;
+  background: #eef3fa; color: #1845a0; font-size: 11px; font-weight: 700; flex: 0 0 auto;
+}
+.pi-route-item .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pi-route-item .meta { color: #8a99ad; font-size: 11px; }
+
+/* ---------------------------------------------------------------- 照片与证据占位 */
+.pi-photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pi-photo-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pi-photo {
+  position: relative; height: 96px; border-radius: 4px; border: 1px solid #e6edf6;
+  background: repeating-linear-gradient(45deg, #f4f8fe, #f4f8fe 8px, #eef4fc 8px, #eef4fc 16px);
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: 11px; color: #7a8aa0; padding: 6px; line-height: 1.4;
+}
+.pi-photo.bad { border-color: #f6c9c9; background: #fff5f5; color: #b3261e; }
+.pi-photo.missing { border-style: dashed; color: #b07a00; background: #fffdf5; }
+.pi-photo .mark {
+  position: absolute; left: 4px; top: 4px; font-size: 10px; background: rgba(16, 68, 145, .8); color: #fff;
+  border-radius: 3px; padding: 0 4px;
+}
+.pi-video { height: 118px; border-radius: 4px; border: 1px solid #e6edf6; background: #f6f9fe; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #7a8aa0; }
+
+/* ---------------------------------------------------------------- 成果预览 / 报告版式 */
+.pi-preview {
+  border: 1px solid #e6edf6; border-radius: 4px; background: #f8fbff; height: 260px;
+  display: flex; align-items: center; justify-content: center; color: #7a8aa0; font-size: 12px; text-align: center; padding: 12px;
+}
+.pi-paper { background: #fff; border: 1px solid #e6edf6; border-radius: 4px; padding: 26px 30px; box-shadow: 0 1px 6px rgba(16, 68, 145, .06); }
+.pi-paper h2 { text-align: center; font-size: 18px; color: #163a6b; margin: 0 0 4px; }
+.pi-paper .sub { text-align: center; font-size: 12px; color: #8a99ad; margin-bottom: 18px; }
+.pi-paper h3 { font-size: 14px; color: #1845a0; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #eef2f8; }
+.pi-paper p { font-size: 12.5px; color: #33475f; line-height: 1.9; margin: 0 0 8px; }
+.pi-paper .gap { color: #a06a00; background: #fffdf5; border: 1px dashed #f3dcae; border-radius: 3px; padding: 4px 8px; font-size: 12px; }
+.pi-paper table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 4px 0 10px; }
+.pi-paper th, .pi-paper td { border: 1px solid #e6edf6; padding: 5px 7px; text-align: left; }
+.pi-paper th { background: #f5f9ff; color: #1845a0; }
+.pi-report-src .line { font-size: 11.5px; color: #5b6b80; line-height: 1.8; border-bottom: 1px dashed #eef2f8; padding: 3px 0; }
+.pi-report-src .line b { color: #1845a0; font-weight: 600; }
+
+/* ---------------------------------------------------------------- 上传与试配 */
+.pi-upload {
+  border: 1px dashed #c9d8ea; border-radius: 6px; background: #f8fbff; padding: 18px; text-align: center;
+  font-size: 12px; color: #7a8aa0; line-height: 1.8;
+}
+.pi-file-row { display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 6px 8px; border: 1px solid #eef2f8; border-radius: 4px; margin-top: 6px; }
+.pi-file-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pi-file-row.fail { border-color: #f6c9c9; background: #fff7f7; }
+.pi-trial { background: #f8fbff; border: 1px solid #dbe8f8; border-radius: 4px; padding: 10px 12px; font-size: 12px; color: #33475f; line-height: 1.8; }
+
+/* ---------------------------------------------------------------- 对比分析 */
+.pi-compare-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 12px; align-items: start; }
+.pi-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 1px 7px; border-radius: 9px; border: 1px solid #dde5ee; color: #5b6b80; background: #f7fafd; }
+.pi-chip.ok { color: #0d6b4c; border-color: #c5ebdb; background: #edfaf4; }
+.pi-chip.warn { color: #a06a00; border-color: #f3dcae; background: #fff8e8; }
+.pi-chip.bad { color: #a52a2a; border-color: #f6c9c9; background: #fff1f1; }
+
+@media (max-width: 1440px) {
+  .pi-hero { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pi-hero-cell:nth-child(4) { border-left: 0; padding-left: 0; }
+  .pi-compare-grid { grid-template-columns: minmax(0, 1fr); }
+}
+/* 问题库页头：标题块可压缩，右侧操作区不换行错位 */
+.pi-lib-head > div:first-child { flex: 1 1 auto; min-width: 0; }
+.pi-lib-head .sp { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+
+@media (max-width: 1080px) {
+  .pi-hero { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pi-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -56,6 +56,7 @@
                     :to="c.path"
                     class="menu-item"
                     :class="{ active: isActive(c.path) }"
+                    :title="c.title"
                   >{{ c.title }}</router-link>
                   <div v-else class="menu-folder">
                     <div class="menu-folder-head" :class="{ open: isFolderOpen(c.title) }" @click="toggleFolder(c.title)">
@@ -69,6 +70,7 @@
                         :to="s.path"
                         class="menu-item sub-item"
                         :class="{ active: isActive(s.path) }"
+                        :title="s.title"
                       >{{ s.title }}</router-link>
                     </div>
                   </div>
@@ -194,18 +196,19 @@ const onCommand = async (cmd) => {
 .app-aside::-webkit-scrollbar { width: 0; }
 .menu { padding: 6px 0 40px; position: relative; z-index: 1; }
 .menu-group-head {
-  display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px 0 16px;
-  cursor: pointer; font-size: 14px; color: #e8f1ff; user-select: none;
+  display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 8px 6px 8px 12px;
+  cursor: pointer; font-size: 14px; color: #e8f1ff; user-select: none; box-sizing: border-box;
 }
 .menu-group-head:hover { background: rgba(88, 148, 255, .16); }
 .menu-icon { font-size: 16px; color: #a9c6f5; }
-.menu-label { flex: 1; letter-spacing: .5px; }
+.menu-label { flex: 1; min-width: 0; letter-spacing: .5px; line-height: 20px; white-space: normal; word-break: break-word; }
 .menu-arrow { font-size: 12px; transition: transform .2s; color: #8fb0e0; }
 .menu-group-head.open .menu-arrow { transform: rotate(90deg); }
 .submenu { padding: 2px 0 6px; }
 .menu-item {
-  display: block; height: 40px; line-height: 40px; padding-left: 44px; font-size: 13.5px;
-  color: #c9dbf7; text-decoration: none; position: relative; transition: background .15s;
+  display: block; box-sizing: border-box; min-height: 40px; line-height: 20px; padding: 10px 8px 10px 40px;
+  font-size: 13.5px; color: #c9dbf7; text-decoration: none; position: relative; transition: background .15s;
+  white-space: normal; word-break: break-word;
 }
 .menu-item:hover { background: rgba(88, 148, 255, .14); color: #fff; }
 .menu-item.active { background: #1b4f9c; color: #fff; }
@@ -220,7 +223,7 @@ const onCommand = async (cmd) => {
 .menu-folder-head .folder-label { flex: 1; }
 .menu-folder-head .folder-arrow { font-size: 11px; color: #8fb0e0; transition: transform .2s; }
 .menu-folder-head.open .folder-arrow { transform: rotate(90deg); }
-.menu-item.sub-item { padding-left: 56px; height: 38px; line-height: 38px; font-size: 13px; }
+.menu-item.sub-item { padding: 9px 8px 9px 52px; min-height: 38px; line-height: 19px; font-size: 13px; }
 .submenu-enter-active, .submenu-leave-active { transition: opacity .16s, transform .16s; }
 .submenu-enter-from, .submenu-leave-to { opacity: 0; transform: translateY(-4px); }
 
