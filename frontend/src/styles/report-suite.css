@@ -1,0 +1,119 @@
+/* 5.2.1.10 业务报表与统计分析管理 —— 12 页共用样式（前缀 rpt-）
+   通用版式复用 scale-warning.css 的 sw- 类；这里只放报表特有的版次条、钻取、时间带、热力图 */
+.rpt-page { max-width: 1720px; }
+
+.rpt-code { font-size: 11px; color: #7f8fa6; background: #f2f6fc; border: 1px solid #e1e9f4; border-radius: 4px; padding: 1px 6px; }
+
+/* 筛选区：历史版次时整块只读镜像 */
+.rpt-filter { position: relative; }
+.rpt-lockable > *:not(.rpt-lock) { pointer-events: none; opacity: .7; }
+.rpt-lock { position: absolute; inset: 0; border-radius: 6px; pointer-events: none;
+  background: repeating-linear-gradient(45deg, rgba(24, 69, 160, .03) 0 10px, transparent 10px 20px); }
+
+/* 版次条 */
+.rpt-version { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: #fff; border-radius: 6px;
+  padding: 8px 12px; margin-bottom: 12px; font-size: 12px; color: #33475f; box-shadow: 0 1px 4px rgba(16, 68, 145, .06);
+  border-left: 3px solid #006fff; }
+.rpt-version .lab { color: #8a99ad; }
+.rpt-version .ver { font-size: 14px; font-weight: 700; color: #1845a0; }
+.rpt-version .sep { color: #d6e0ec; }
+.rpt-version .sp { flex: 1; }
+
+/* 指标卡 */
+.rpt-kpi .k { justify-content: flex-start; }
+.rpt-kpi .v small { font-size: 12px; }
+.rpt-kpi .f { line-height: 1.5; }
+.rpt-kpi-den { color: #a3b0c2; }
+.rpt-cal-btn { cursor: pointer; color: #9fb0c6; font-size: 13px; }
+.rpt-cal-btn:hover { color: #006fff; }
+
+/* 口径弹窗 */
+.rpt-cal-name { font-size: 15px; font-weight: 700; color: #1845a0; margin-bottom: 8px; }
+.rpt-cal-table { width: 100%; }
+.rpt-cal-table th { width: 96px; background: #f5f9ff; font-weight: 600; vertical-align: top; }
+.rpt-cal-table td { line-height: 1.65; }
+.rpt-cal-tip { margin-top: 10px; }
+
+/* 钻取抽屉 */
+.rpt-drawer .el-drawer__body { padding: 0; }
+.rpt-drill-head { display: flex; align-items: flex-start; gap: 10px; padding: 16px 20px 12px; border-bottom: 1px solid #eef2f8; }
+.rpt-drill-head .t { font-size: 16px; font-weight: 700; color: #1845a0; }
+.rpt-drill-head .s { font-size: 12px; color: #8a99ad; margin-top: 4px; line-height: 1.5; }
+.rpt-drill-head .sp { flex: 1; }
+.rpt-drill-ver { margin: 10px 20px 0; font-size: 12px; color: #6b7a8d; background: #f6f9fe; border: 1px solid #e5edf8; border-radius: 4px; padding: 6px 10px; }
+.rpt-drill-body { padding: 12px 20px 18px; }
+.rpt-drill-foot { padding: 12px 20px; border-top: 1px solid #eef2f8; background: #fafcff; display: flex; gap: 8px; justify-content: flex-end; }
+
+/* 导出弹窗 */
+.rpt-export-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; font-size: 12px; margin-bottom: 12px; }
+.rpt-export-meta span { color: #8a99ad; display: inline-block; width: 78px; }
+.rpt-export-meta b { color: #1f2d3d; font-weight: 600; }
+.rpt-export-mode { margin-bottom: 12px; }
+
+/* 报表内小节标题 */
+.rpt-sec { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; font-size: 13px; font-weight: 700; color: #1845a0; }
+.rpt-sec::before { content: ""; width: 3px; height: 12px; background: #006fff; border-radius: 2px; }
+.rpt-sec .sp { flex: 1; }
+
+/* 逐标时间带（页 4） */
+.rpt-band-row { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 10px; align-items: center; padding: 5px 0; border-bottom: 1px dashed #eef2f8; }
+.rpt-band-row:last-child { border-bottom: 0; }
+.rpt-band-name { font-size: 12px; color: #33475f; }
+.rpt-band-name b { display: block; font-size: 13px; color: #163a6b; }
+.rpt-band { display: flex; height: 16px; border-radius: 3px; overflow: hidden; background: #f3f6fa; cursor: pointer; }
+.rpt-band i { display: block; height: 100%; }
+.rpt-band i.unknown { background: repeating-linear-gradient(45deg, #c3ccd8 0 3px, #dfe5ec 3px 6px); }
+.rpt-band-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: #5b6b80; margin-top: 8px; }
+.rpt-band-legend i { display: inline-block; width: 14px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+
+/* 终端热力图（页 8） */
+.rpt-heat-wrap { overflow-x: auto; padding-bottom: 4px; }
+.rpt-heat { display: grid; gap: 2px; align-items: center; }
+.rpt-heat .hh { font-size: 11px; color: #8a99ad; text-align: center; }
+.rpt-heat .hn { font-size: 12px; color: #33475f; white-space: nowrap; }
+.rpt-heat .hc { height: 18px; border-radius: 2px; cursor: pointer; position: relative; }
+.rpt-heat .hc:hover { outline: 2px solid #1845a0; outline-offset: -2px; }
+
+/* 建议卡（页 2） */
+.rpt-advice { border: 1px solid #e6edf6; border-radius: 6px; padding: 12px; margin-bottom: 12px; background: #fff; }
+.rpt-advice.low { border-color: #f3dcae; background: #fffdf7; }
+.rpt-advice.searching { border-color: #cfe2ff; background: #f8fbff; }
+.rpt-advice-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.rpt-advice-head .seg { font-size: 14px; font-weight: 700; color: #1845a0; }
+.rpt-advice-head .sp { flex: 1; }
+.rpt-advice-meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #5b6b80; margin-bottom: 10px; }
+.rpt-advice-meta b { color: #163a6b; }
+.rpt-evidence-disabled { opacity: .45; }
+.rpt-evidence-tag { font-size: 11px; color: #8a99ad; }
+
+/* 异常单元格文字标记（页 11） */
+.rpt-mark { display: inline-block; margin-left: 4px; font-size: 11px; font-weight: 700; color: #b3261e; background: #fff1f1;
+  border: 1px solid #f6c9c9; border-radius: 3px; padding: 0 4px; cursor: pointer; }
+.rpt-mark.wave { color: #8a5b00; background: #fff8e8; border-color: #f3dcae; }
+.rpt-mark.base { color: #5b3f8f; background: #f4efff; border-color: #dcccf8; }
+
+/* 考评（页 12） */
+.rpt-rank { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.rpt-rank .nm { width: 150px; font-size: 12px; color: #33475f; text-align: right; }
+.rpt-rank .bar { flex: 1; height: 14px; background: #f3f6fa; border-radius: 3px; overflow: hidden; }
+.rpt-rank .bar i { display: block; height: 100%; background: linear-gradient(90deg, #4d94ff, #1845a0); }
+.rpt-rank .val { width: 56px; font-size: 12px; font-weight: 700; color: #163a6b; }
+.rpt-obj-active { background: #eef5ff !important; }
+
+.rpt-hint { font-size: 12px; color: #8a99ad; line-height: 1.7; }
+.rpt-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.rpt-toolbar .sp { flex: 1; }
+.rpt-row-click { cursor: pointer; }
+.rpt-void-row { opacity: .55; }
+.rpt-void-row td { text-decoration: line-through; text-decoration-color: rgba(150, 160, 175, .6); }
+/* 建议页航段列表 / 表格内可下钻单元格 */
+.rpt-seg-list { padding: 4px; }
+.rpt-seg { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 4px; cursor: pointer; font-size: 13px; color: #33475f; }
+.rpt-seg:hover { background: #f4f8ff; }
+.rpt-seg.active { background: #e8f1ff; color: #1845a0; font-weight: 600; }
+.rpt-seg .n { margin-left: auto; font-size: 12px; color: #8a99ad; }
+.rpt-cell-link { color: #006fff; cursor: pointer; }
+.rpt-cell-link:hover { text-decoration: underline; }
+.rpt-compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.rpt-compare-grid h4 { margin: 0 0 6px; font-size: 13px; color: #1845a0; }
+.rpt-diff { color: #b3261e; font-weight: 700; }

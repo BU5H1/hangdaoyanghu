@@ -62,7 +62,7 @@ const RETIRED_SHIP_REDIRECTS = ['shp_realtime_status', 'shp_track', 'shp_positio
 
 // 已整组下线业务的手写页面地址（统计报表 / 专项工程详情 / 计划详情 / 行标博物馆）
 // 统一回落到台账地图联动；其余模块页由末尾的通配路由兜底。
-const REMOVED_GROUP_REDIRECTS = ['report', 'spec-project/:id', 'plan-lib/:id', 'kb-model/:key']
+const REMOVED_GROUP_REDIRECTS = ['spec-project/:id', 'plan-lib/:id', 'kb-model/:key']
   .map((k) => ({ path: '/' + k, redirect: '/onemap' }))
 
 const routes = [
@@ -476,6 +476,78 @@ const routes = [
         name: 'patrolLibrary',
         component: () => import('../views/PatrolLibraryView.vue'),
         meta: { title: '巡查问题库建设', group: '航道养护巡查信息管理', ownCrumb: true }
+      },
+      {
+        path: 'report/production-plan',
+        name: 'reportProductionPlan',
+        component: () => import('../views/report/ProductionPlanReport.vue'),
+        meta: { title: '生产计划报表', group: '业务报表与统计分析管理', ownCrumb: true }
+      },
+      {
+        path: 'report/plan-advice',
+        name: 'reportPlanAdvice',
+        component: () => import('../views/report/PlanAdviceReport.vue'),
+        meta: { title: '计划编制建议', group: '业务报表与统计分析管理', ownCrumb: true }
+      },
+      {
+        path: 'report/plan-execution',
+        name: 'reportPlanExecution',
+        component: () => import('../views/report/PlanExecutionReport.vue'),
+        meta: { title: '计划执行统计', group: '业务报表与统计分析管理', ownCrumb: true }
+      },
+      {
+        path: 'report/beacon-status',
+        name: 'reportBeaconStatus',
+        component: () => import('../views/report/BeaconStatusReport.vue'),
+        meta: { title: '航标运行状态', group: '业务报表与统计分析管理', ownCrumb: true }
+      },
+      {
+        path: 'report/beacon-static',
+        name: 'reportBeaconStatic',
+        component: () => import('../views/report/BeaconStaticReport.vue'),
+        meta: { title: '航标静态信息', group: '业务报表与统计分析管理', ownCrumb: true }
+      },
+      {
+        path: 'report/beacon-change',
+        name: 'reportBeaconChange',
+        component: () => import('../views/report/BeaconChangeReport.vue'),
+        meta: { title: '航标异动变更', group: '业务报表与统计分析管理', ownCrumb: true }
+      },
+      {
+        path: 'report/equipment-usage',
+        name: 'reportEquipmentUsage',
+        component: () => import('../views/report/EquipmentUsageReport.vue'),
+        meta: { title: '航标器材使用', group: '业务报表与统计分析管理', ownCrumb: true }
+      },
+      {
+        path: 'report/terminal-online',
+        name: 'reportTerminalOnline',
+        component: () => import('../views/report/TerminalOnlineReport.vue'),
+        meta: { title: '遥测终端在线状态', group: '业务报表与统计分析管理', ownCrumb: true }
+      },
+      {
+        path: 'report/hydro-met',
+        name: 'reportHydroMet',
+        component: () => import('../views/report/HydroMetReport.vue'),
+        meta: { title: '水文气象时序', group: '业务报表与统计分析管理', ownCrumb: true }
+      },
+      {
+        path: 'report/vessel-performance',
+        name: 'reportVesselPerformance',
+        component: () => import('../views/report/VesselPerformanceReport.vue'),
+        meta: { title: '船舶运营绩效', group: '业务报表与统计分析管理', ownCrumb: true }
+      },
+      {
+        path: 'report/anomaly',
+        name: 'reportAnomaly',
+        component: () => import('../views/report/AnomalyReport.vue'),
+        meta: { title: '异常指标解读', group: '业务报表与统计分析管理', ownCrumb: true }
+      },
+      {
+        path: 'report/plan-evaluation',
+        name: 'reportPlanEvaluation',
+        component: () => import('../views/report/PlanEvaluationReport.vue'),
+        meta: { title: '养护计划执行考评', group: '业务报表与统计分析管理', ownCrumb: true }
       },
       ...moduleRoutes
     ]
