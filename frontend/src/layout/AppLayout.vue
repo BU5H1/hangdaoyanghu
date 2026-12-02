@@ -183,9 +183,10 @@ const onCommand = async (cmd) => {
 .user-name { font-size: 13.5px; }
 .caret { font-size: 12px; opacity: .8; }
 
-.app-body { flex: 1; display: flex; min-height: 0; }
+.app-body { flex: 1; display: flex; min-height: 0; overflow: hidden; }
 .app-aside {
-  width: 216px; flex: none; position: relative; overflow-y: auto; overflow-x: hidden;
+  width: 240px; flex: none; position: relative; overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: thin;
   background: linear-gradient(180deg, #0b2f66 0%, #082449 62%, #061c3a 100%);
   color: #dbe7ff;
 }
@@ -196,19 +197,19 @@ const onCommand = async (cmd) => {
 .app-aside::-webkit-scrollbar { width: 0; }
 .menu { padding: 6px 0 40px; position: relative; z-index: 1; }
 .menu-group-head {
-  display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 8px 6px 8px 12px;
-  cursor: pointer; font-size: 14px; color: #e8f1ff; user-select: none; box-sizing: border-box;
+  display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 8px 8px 12px;
+  cursor: pointer; font-size: 13px; color: #e8f1ff; user-select: none; box-sizing: border-box;
 }
 .menu-group-head:hover { background: rgba(88, 148, 255, .16); }
 .menu-icon { font-size: 16px; color: #a9c6f5; }
-.menu-label { flex: 1; min-width: 0; letter-spacing: .5px; line-height: 20px; white-space: normal; word-break: break-word; }
+.menu-label { flex: 1; min-width: 0; letter-spacing: 0; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .menu-arrow { font-size: 12px; transition: transform .2s; color: #8fb0e0; }
 .menu-group-head.open .menu-arrow { transform: rotate(90deg); }
 .submenu { padding: 2px 0 6px; }
 .menu-item {
-  display: block; box-sizing: border-box; min-height: 40px; line-height: 20px; padding: 10px 8px 10px 40px;
-  font-size: 13.5px; color: #c9dbf7; text-decoration: none; position: relative; transition: background .15s;
-  white-space: normal; word-break: break-word;
+  display: block; box-sizing: border-box; min-height: 38px; line-height: 18px; padding: 9px 8px 9px 38px;
+  font-size: 13px; color: #c9dbf7; text-decoration: none; position: relative; transition: background .15s;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .menu-item:hover { background: rgba(88, 148, 255, .14); color: #fff; }
 .menu-item.active { background: #1b4f9c; color: #fff; }
@@ -216,21 +217,22 @@ const onCommand = async (cmd) => {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: #66a3ff;
 }
 .menu-folder-head {
-  display: flex; align-items: center; height: 40px; padding: 0 14px 0 30px;
-  font-size: 13.5px; color: #c9dbf7; cursor: pointer; user-select: none;
+  display: flex; align-items: center; height: 38px; padding: 0 14px 0 30px;
+  font-size: 13px; color: #c9dbf7; cursor: pointer; user-select: none;
 }
 .menu-folder-head:hover { background: rgba(88, 148, 255, .14); color: #fff; }
 .menu-folder-head .folder-label { flex: 1; }
 .menu-folder-head .folder-arrow { font-size: 11px; color: #8fb0e0; transition: transform .2s; }
 .menu-folder-head.open .folder-arrow { transform: rotate(90deg); }
-.menu-item.sub-item { padding: 9px 8px 9px 52px; min-height: 38px; line-height: 19px; font-size: 13px; }
+.menu-item.sub-item { padding: 8px 8px 8px 50px; min-height: 36px; line-height: 18px; font-size: 12.5px; }
 .submenu-enter-active, .submenu-leave-active { transition: opacity .16s, transform .16s; }
 .submenu-enter-from, .submenu-leave-to { opacity: 0; transform: translateY(-4px); }
 
-.app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #f2f6fc; }
+.app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #f2f6fc; overflow-y: auto; overflow-x: hidden; }
 .crumb {
   flex: none; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 18px;
   background: #fff; border-bottom: 1px solid #e9eef7; font-size: 13px;
+  position: sticky; top: 0; z-index: 5;
 }
 .crumb-group { color: #8a99ad; }
 
