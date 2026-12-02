@@ -477,6 +477,12 @@ const routes = [
         component: () => import('../views/PatrolLibraryView.vue'),
         meta: { title: '巡查问题库建设', group: '航道养护巡查信息管理', ownCrumb: true }
       },
+      {
+        path: 'patrol-mobile',
+        name: 'patrolMobile',
+        component: () => import('../views/PatrolMobileView.vue'),
+        meta: { title: '移动端 H5 巡查端', group: '航道智能巡查移动端', ownCrumb: true }
+      },
       ...moduleRoutes
     ]
   },

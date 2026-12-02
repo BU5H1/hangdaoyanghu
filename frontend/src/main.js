@@ -9,6 +9,7 @@ import './styles/terminal.css'
 import './styles/beacon-ops.css'
 import './styles/scale-warning.css'
 import './styles/patrol-inspection.css'
+import './styles/patrol-mobile.css'
 import App from './App.vue'
 import router from './router'
 

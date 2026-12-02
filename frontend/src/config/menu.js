@@ -265,6 +265,20 @@ baseGroups.splice(patrolAnchor < 0 ? baseGroups.length : patrolAnchor + 1, 0, {
   children: PATROL_CHILDREN
 })
 
+// 航道智能巡查移动端：5.2.1.9 新增的一级菜单，挂在「航道养护巡查信息管理」之后。
+// 移动端 11 屏（任务收件箱/现场巡查/事件上报/分类结果/任务详情/附近设施/路径规划/
+// 作业窗口/通知中心/同步中心/语音录入）合并为一个演示页，手机机身框内切换。
+const PATROL_MOBILE_GROUP = '航道智能巡查移动端'
+const PATROL_MOBILE_CHILDREN = [
+  { title: '移动端 H5 巡查端', path: '/patrol-mobile' }
+]
+const patrolMobileAnchor = baseGroups.findIndex((g) => g.title === PATROL_GROUP)
+baseGroups.splice(patrolMobileAnchor < 0 ? baseGroups.length : patrolMobileAnchor + 1, 0, {
+  title: PATROL_MOBILE_GROUP,
+  icon: GROUP_ICONS[PATROL_MOBILE_GROUP] || 'Cellphone',
+  children: PATROL_MOBILE_CHILDREN
+})
+
 export const menuGroups = baseGroups
 
 export const flatMenu = menuGroups.reduce((acc, g) => acc.concat(g.children.reduce((a, c) => a.concat(c.folder ? c.children : [c]), [])), [])
