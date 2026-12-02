@@ -279,6 +279,29 @@ baseGroups.splice(patrolMobileAnchor < 0 ? baseGroups.length : patrolMobileAncho
   children: PATROL_MOBILE_CHILDREN
 })
 
+// 业务报表与统计分析管理：5.2.1.10 新增的一级菜单，位于「航道养护巡查信息管理」之后。
+// 12 个报表页共用报表壳（过滤 + 版次条 + 指标卡/图表/明细 + 钻取抽屉），路由 meta.ownCrumb=true。
+const REPORT_GROUP = '业务报表与统计分析管理'
+const REPORT_CHILDREN = [
+  { title: '生产计划报表', path: '/report/production-plan' },
+  { title: '计划编制建议', path: '/report/plan-advice' },
+  { title: '计划执行统计', path: '/report/plan-execution' },
+  { title: '航标运行状态', path: '/report/beacon-status' },
+  { title: '航标静态信息', path: '/report/beacon-static' },
+  { title: '航标异动变更', path: '/report/beacon-change' },
+  { title: '航标器材使用', path: '/report/equipment-usage' },
+  { title: '遥测终端在线状态', path: '/report/terminal-online' },
+  { title: '水文气象时序', path: '/report/hydro-met' },
+  { title: '船舶运营绩效', path: '/report/vessel-performance' },
+  { title: '异常指标解读', path: '/report/anomaly' },
+  { title: '养护计划执行考评', path: '/report/plan-evaluation' }
+]
+baseGroups.push({
+  title: REPORT_GROUP,
+  icon: GROUP_ICONS[REPORT_GROUP] || 'TrendCharts',
+  children: REPORT_CHILDREN
+})
+
 export const menuGroups = baseGroups
 
 export const flatMenu = menuGroups.reduce((acc, g) => acc.concat(g.children.reduce((a, c) => a.concat(c.folder ? c.children : [c]), [])), [])
