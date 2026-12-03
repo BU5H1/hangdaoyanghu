@@ -301,6 +301,8 @@ python gen_docs.py   # 重写 docs/database-design.md、docs/api.md
 
 - 左侧菜单固定与字号调整（2026-12-02）：frontend/src/layout/AppLayout.vue——①滚动容器从整个文档改为 .app-main（新增 overflow-y:auto / overflow-x:hidden），.app-body 加 overflow:hidden，菜单栏不再随页面内容滚走，改为自身 overflow-y 滚动；②菜单栏宽度 216px → 240px，一级分组标题 14px → 13px、行高 18px，二级菜单 13.5px → 13px，三级 13px → 12.5px，.menu-label 由 white-space:normal + word-break 改为 nowrap + ellipsis，「业务报表与统计分析管理」不再折行；③面包屑 .crumb 加 position:sticky; top:0; z-index:5。实测（工具 shot.cjs --probe，1600×1000，/#/report/hydro-met）：主区滚动 600px 前后 .app-aside 的 top 均为 68（不再移动），window.scrollY=0、.app-main 自身 scrollTop 生效，「业务报表与统计分析管理」labelWrap=false、高度 18px 单行；侧栏宽 240px。截图 _shots/menu-fix.png。
 
+- 外网穿透访问（2026-12-02）：花生壳映射 https://133152qr82ad5.vicp.fun → 127.0.0.1:5173、133152qr82ad5.vicp.fun:37453 → 127.0.0.1:8088。外网首页原返回 403「Blocked request. This host is not allowed.」——本机装的是 Vite 5.4.21，5.4.12 起默认校验 Host；在 frontend/vite.config.js 的 server 里加 allowedHosts: ['133152qr82ad5.vicp.fun', '.vicp.fun'] 后重启 5173 即通。实测：外网 / 200（改前 403）；外网 POST /api/auth/login 经 Vite 代理返回 code=200 + token；无头浏览器从 https 域名登录后 /#/onemap 正常渲染（_shots/ext-onemap.png 登录页、ext-onemap2.png 登录后地图页）；本地 5173/8088 仍 200，不受影响。注意：外网页面的 HMR WebSocket 仍会连 wss://<域名>:5173（该端口未暴露）而报连接失败，只影响热更新与 console，不影响页面功能。
+
 ## 截图（_shots/）
 
 | 文件 | 内容 |
@@ -576,6 +578,8 @@ python gen_docs.py   # 重写 docs/database-design.md、docs/api.md
 | `rpt-anomaly.png` | 业务报表 · 异常指标解读（原报表异常单元格 + 6 条异常清单与复核状态） |
 | `rpt-plan-evaluation.png` | 业务报表 · 养护计划执行考评（方案摘要 4×25% / 排名条形 / 考评结果） |
 | `menu-fix.png` | 左侧菜单固定（主区滚动后菜单不动）+ 菜单字号调整后「业务报表与统计分析管理」单行显示 |
+| `ext-onemap.png` | 外网域名 https://133152qr82ad5.vicp.fun 打开的登录页（证明隧道与 Host 放行生效） |
+| `ext-onemap2.png` | 外网域名登录后进入台账地图联动（证明外网 API 代理与鉴权可用） |
 
 ## 航道养护计划尺度管理（2026-11-30）
 
