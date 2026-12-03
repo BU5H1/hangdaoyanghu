@@ -11,6 +11,7 @@ const GROUP_ICONS = {
   '例行养护管理': 'Files',
   '航道养护尺度管理': 'ScaleToOriginal',
   '航道养护尺度预警管理': 'BellFilled',
+  '养护尺度动态发布': 'Promotion',
   '养护技术核查': 'Stamp',
   '应急抢通': 'FirstAidKit',
   '养护知识库': 'Reading',
@@ -258,6 +259,21 @@ const PATROL_CHILDREN = [
   { title: '多期巡查对比分析', path: '/patrol/compare' },
   { title: '巡查问题库建设', path: '/patrol/library' }
 ]
+// 养护尺度动态发布：5.2.2.2 新增的一级菜单，承接「航道养护尺度预警管理」之后的尺度发布链路。
+// 三个页面分别对应数据发布管理、渠道发布执行、与数字底座对接，均自带三级面包屑（meta.ownCrumb=true）。
+const PUBLISH_GROUP = '养护尺度动态发布'
+const PUBLISH_CHILDREN = [
+  { title: '养护尺度数据发布管理', path: '/publish/manage' },
+  { title: '养护尺度数据发布', path: '/publish/release' },
+  { title: '与数字底座对接', path: '/publish/digital-base' }
+]
+const publishAnchor = baseGroups.findIndex((g) => g.title === SCALE_WARN_GROUP)
+baseGroups.splice(publishAnchor < 0 ? baseGroups.length : publishAnchor + 1, 0, {
+  title: PUBLISH_GROUP,
+  icon: GROUP_ICONS[PUBLISH_GROUP] || 'Promotion',
+  children: PUBLISH_CHILDREN
+})
+
 const patrolAnchor = baseGroups.findIndex((g) => g.title === '航道养护尺度管理')
 baseGroups.splice(patrolAnchor < 0 ? baseGroups.length : patrolAnchor + 1, 0, {
   title: PATROL_GROUP,
