@@ -430,6 +430,24 @@ const routes = [
         meta: { title: '预警阈值配置', group: '航道养护尺度预警管理', ownCrumb: true }
       },
       {
+        path: 'publish/manage',
+        name: 'publishManage',
+        component: () => import('../views/ScalePublishManageView.vue'),
+        meta: { title: '养护尺度数据发布管理', group: '养护尺度动态发布', ownCrumb: true }
+      },
+      {
+        path: 'publish/release',
+        name: 'publishRelease',
+        component: () => import('../views/ScalePublishReleaseView.vue'),
+        meta: { title: '养护尺度数据发布', group: '养护尺度动态发布', ownCrumb: true }
+      },
+      {
+        path: 'publish/digital-base',
+        name: 'publishDigitalBase',
+        component: () => import('../views/ScalePublishDigitalBaseView.vue'),
+        meta: { title: '与数字底座对接', group: '养护尺度动态发布', ownCrumb: true }
+      },
+      {
         path: 'patrol/device',
         name: 'patrolDevice',
         component: () => import('../views/PatrolDeviceView.vue'),
