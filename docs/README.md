@@ -303,6 +303,20 @@ python gen_docs.py   # 重写 docs/database-design.md、docs/api.md
 
 - 外网穿透访问（2026-12-02）：花生壳映射 https://133152qr82ad5.vicp.fun → 127.0.0.1:5173、133152qr82ad5.vicp.fun:37453 → 127.0.0.1:8088。外网首页原返回 403「Blocked request. This host is not allowed.」——本机装的是 Vite 5.4.21，5.4.12 起默认校验 Host；在 frontend/vite.config.js 的 server 里加 allowedHosts: ['133152qr82ad5.vicp.fun', '.vicp.fun'] 后重启 5173 即通。实测：外网 / 200（改前 403）；外网 POST /api/auth/login 经 Vite 代理返回 code=200 + token；无头浏览器从 https 域名登录后 /#/onemap 正常渲染（_shots/ext-onemap.png 登录页、ext-onemap2.png 登录后地图页）；本地 5173/8088 仍 200，不受影响。注意：外网页面的 HMR WebSocket 仍会连 wss://<域名>:5173（该端口未暴露）而报连接失败，只影响热更新与 console，不影响页面功能。
 
+- 综合信息可视化展示 4 页（2026-12-03，需求 5.2.2.1）：`frontend/src/config/menu.js` 末尾新增一级分组「航道养护尺度动态发布」（锚点「业务报表与统计分析管理」，找不到时末尾追加）→ 子分组「综合信息可视化展示」→ 4 个平铺子项；`frontend/src/router/index.js` 在 `...moduleRoutes` 之前手写 4 条路由 `visual/map|dynamic|maintenance|spatial`（name `visualMap/visualDynamic/visualMaintenance/visualSpatial`，`meta` 给 `title` + `group: 航道养护尺度动态发布` + `parent: 综合信息可视化展示`，不用 `ownCrumb`），面包屑固定三段式。`frontend/src/main.js` 第 13 行引入 `./styles/visual.css`。
+
+新增 `frontend/src/styles/visual.css`（`vs-` 前缀）、`frontend/src/components/visual/` 下 MapViewport.vue（leaflet 视口，`mode` = select/pan/measure-line/measure-area/rect/polygon，图层自下而上 poly→line→feature→tileFail，轴比例 `156543.03392*cos(lat)/2^zoom` 换算 `denom = mpp*3779.527559`，`expose` zoomIn/zoomOut/fitBounds/focusPoint/setView/clearDraw/undoPoint/getZoom/getPoints）、MapToolBar.vue（竖排、动作型发 `action`、其余 `update:modelValue`）、LayerTree.vue（三组折叠，`notStackable` 显示「暂不可叠加」、`outOfScale` 显 `1:2,000~1:25,000`、`fixed` 显「固定」）、OverviewMap.vue（160×110 鹰眼 + 视口框 + `move` 事件）；`frontend/src/mock/` 下 visual-common.js（图层组 / 状态 / 单位 / 来源 / 角色 / 7 条航段含 4 条授权 / 日期格式化，口径与页面共用）、visual-map.js、visual-dynamic.js（28 个对象：正常 18 / 过期 6 / 待核实 2 / 暂无观测 1 / 连接异常 1）、visual-maintenance.js（928 行）、visual-spatial.js（976 行）；页面 `frontend/src/views/VisualMapView.vue`、`VisualDynamicView.vue`、`VisualMaintenanceView.vue`（1959 行）、`VisualSpatialView.vue`（1516 行）。
+
+① 综合信息地图展示 `/visual/map`：左上 232px 可收起图层树（底图 / 航道要素 / 业务图层三组，水下地形标「暂不可叠加」+ 缺项、浅点行尾给可见尺度）、右上竖排工具条（放大 / 缩小 / 全域 / 测距 / 测面 / 框选，互斥、默认点选）、右下鹰眼双向同步、左下常显比例尺 + `CGCS2000` + `图源 ECDIS-2026-12`；马村幅模拟单图幅失败（原位「图幅加载失败」+「重试加载」，只影响该图幅）；点选属性卡给 名称 / 类型 / 编码 / 所属航段 / 更新时间，同位置多对象先列候选（HB-018 一号灯浮 + ST-006 秀英站 + SG-008 秀英港主航道，把两对象坐标移到 110.3265, 20.0135 令其落在主航道中心线上以复现样例）；测距提示「点击加点，双击完成」+ 完成 / 撤销上一点 / 清除，3 点实测线长 10225.0 m、分段 5166.1 / 5058.9 m；测面 4 点实测 49 918 615 m²、周长 28 461.4 m，单位 m/km 与 m²/km² 只改显示；结果卡字段 几何类型 / 顶点数 / 结果 / 显示单位 / 测算方法（高斯-克吕格 0.5° 带, CGCS2000）/ 坐标参考 / 附加结果，图形临时不回写；框选（矩形拉框）出 12 个对象 + 范围（北 20.1091 / 南 20.0124 / 东 110.3350 / 西 110.2320），列 序号 / 编码 / 名称 / 类型 / 航段 / 来源 / 操作，点行居中高亮、「属性」开 360px 侧栏且关闭后保留视口与结果栏；导出弹窗给 页面主题 / 范围 / 数据时间 / 坐标基准 / 图源版本 / 单位 / 来源版本 / 生成时间 与「复制口径」；角色切「只读查看」后测距 / 测面禁用并出现 `.mv-lock`（框选属查询，保留可用）。
+
+② 航道动态信息综合展示 `/visual/dynamic`：四卡 有效航标 128（过期 3）/ 水文站 12（过期 1）/ 气象站 9（过期 0）/ 工作船 16 艘（过期 2），卡内同时给全量口径与「本页加载」口径；标题右侧自动刷新开关（30 s）+ 最近刷新时刻 + 手动刷新；左 2/3 地图（实心=当前、空心=过期并叠「数据过期」文字、连接异常独立符号、选中加环）右 1/3 对象列表（编码 / 名称 / 主题 / 当前值 / 状态 / 测时，排序保留）；趋势横轴北京时间、一次一个要素一个单位，气象不同量纲分图，船舶只画最近位置序列且中断不连线；迟到样本已按口径实现——ST-002 新海港流速站首屏取 10:05 采集的 2.38（有效版本 v5），10:08:32 收到的 10:00 补报 2.35（v4）只进历史并注明「重复接收 2 次已去重」，当前记录按采集时刻 + 有效版本选而非按接收先后；「历史分析」跳 `/visual/spatial?object=&seg=&mode=space`。修掉一处布局缺陷：`.dyn-vp` 原只有 `width:100%`，而 MapViewport 根节点 `position:absolute;inset:0` 需要定位父级，地图溢出盖住页头，改为 `position:relative; width:100%; height:420px`。
+
+③ 航道养护信息综合展示 `/visual/maintenance`：条件 = 区域（航段或地图多边形）+ 统计期间 + 截止时点，只有点「查询」才同时刷新六个主题，条件变更时保留旧结果并提示；标题下常显 区域名称 / 范围摘要（K3+200~K6+500 · 一级 · 已授权）/ 期间 / 快照时刻；六主题 Tab 固定顺序 尺度 9｜生产计划 8｜生产执行 4｜物资器材 4｜工作船舶 3｜测绘 4；上图下表、左 30% 选区小地图（「查看范围」展开）；生产执行并列柱 计划量 vs 验收量，实测「单位：km」完成率 60%（有效计划 10 km / 已验收 6 km / 待验收 2 km 不计入）、「单位：m³」81.7%、「单位：座」80%，多量纲分组不累加；物资图例区分领出 / 退回、净领用 = 领出 − 退回；跨区待分摊 2 笔单独提示「未计入当前区域，也不重复计入多区」并给入口；图元点击在明细表头加可移除筛选标签，来源号开只读原单抽屉。
+
+④ 航道地理空间信息展示 `/visual/spatial`：顶部「时空查询｜历年对比」切换保留主题与选区、时间条件各自保存；左 280px 条件面板（主题 / 航段或自绘范围 / 选区方式 航段边界·矩形·多边形 / 起止时间 / 属性筛选），绘制后显示面积与范围名称；默认查询命中 13 个对象 / 349 条记录，明细列 对象编号 / 名称 / 主题 / 观测时刻或轨迹时段 / 位置 / 值 / 来源；历年对比给 基期 A 2025-12 测次、对比期 B 2026-12 测次、差值统一 B−A 且列头标方向、不可比 0 / 新增 1 / 撤除 0（单列不当 0）、共同覆盖 49%，匹配规则按稳定对象编号；「对比报告」弹窗含 报告号 RPT-20261203-1001、主题与指标、选区图、两期测次、坐标基准、匹配方法、引用版本、共同覆盖、六项可比性检查、差异表、未匹配单列（HB-005 新增 / HB-004 覆盖外）与限制说明。
+
+验证：`vite build` exit 0（29.26 s，659 modules 级，仅既有 >500 kB chunk 告警）；5174 端口 dev 服务 `curl /src/config/menu.js` 含 `VISUAL_GROUP` ×3、`/src/router/index.js` 含 `visual/map` ×1；无头 Chrome 逐页逐交互截图（4 页整页 + 候选 / 测距 / 测面 / 框选 / 导出 / 只读角色 / 生产执行完成率 / 历年对比 / 对比报告，共 16 张）。已知边界：4 页数据全部走 `frontend/src/mock/visual-*.js` 演示数据，未接后端 `/visual/*` 接口（`docs/README.md` 所述接口形态尚为设计稿）；本轮在 5174 端口验证，5173 仍被另一 worktree 的开发服务占用；「历史分析」跳转与页面 2 自动刷新节流未单独做探针断言。截图 `_shots/vm-map-1.png`、`vm-map-pick.png`、`vm-map-cand.png`、`vm-map-measure.png`、`vm-map-area.png`、`vm-map-box.png`、`vm-map-export.png`、`vm-map-role.png`、`vm-dyn-2.png`、`vm-maint-1.png`、`vm-maint-exec.png`、`vm-maint-exec2.png`、`vm-spatial-1.png`、`vm-spatial-cmp.png`、`vm-spatial-report.png`。
+
 ## 截图（_shots/）
 
 | 文件 | 内容 |
@@ -566,6 +580,22 @@ python gen_docs.py   # 重写 docs/database-design.md、docs/api.md
 | `pm-classify.png` | 移动端 · 事件分类与流转结果（判定依据 rule v3、待人工核定 2 项冲突、候选归属与责任主体） |
 | `pm-detail.png` | 移动端 · 任务详情与执行反馈（检查项逐条 ✔/✘ + 原因、执行反馈 FB-0021 待回执） |
 | `pm-nearby.png` | 移动端 · 附近设施多维检索（500m 检索圈与图例、按距离排序、类型 chip 与范围切换） |
+| `vm-map-1.png` | 综合信息地图展示（新分组「航道养护尺度动态发布 › 综合信息可视化展示」、三组图层树、竖排工具条、鹰眼、比例尺 + CGCS2000 + ECDIS-2026-12、马村幅图幅失败提示） |
+| `vm-map-pick.png` | 综合信息地图展示 · 点选 HB-001 一号灯浮的属性卡（名称 / 类型 / 编码 / 所属航段 / 更新时间） |
+| `vm-map-cand.png` | 同一位置 3 个对象的候选列表（航标 / 监测站点 / 航道要素 分列，点选后进单一对象卡） |
+| `vm-map-measure.png` | 测距结果卡（3 点、线长 10225.0 m、分段 5166.1 / 5058.9 m、测算方法高斯-克吕格 0.5° 带 · CGCS2000、撤销 / 清除 / 完成） |
+| `vm-map-area.png` | 测面结果卡（4 点、面积 49 918 615 m²、周长 28 461.4 m、m²/km² 只改显示） |
+| `vm-map-box.png` | 框选结果栏（12 个对象 + 北/南/东/西范围，列 序号 / 编码 / 名称 / 类型 / 航段 / 来源 / 操作） |
+| `vm-map-export.png` | 导出弹窗（页面主题 / 范围 / 数据时间 / 坐标基准 / 图源版本 / 单位 / 来源版本 / 生成时间 / 复制口径） |
+| `vm-map-role.png` | 切换「只读查看」角色后测距 / 测面禁用 + 锁定提示（框选等查询能力保留） |
+| `vm-dyn-1.png` | 航道动态信息综合展示 · 修布局前的溢出问题留档（地图盖住页头，已修） |
+| `vm-dyn-2.png` | 航道动态信息综合展示（四卡 128 / 12 / 9 / 16 与过期数、自动刷新、地图对象符号、右侧对象列表、迟到样本说明与趋势图） |
+| `vm-maint-1.png` | 航道养护信息综合展示 · 尺度主题（区域与期间、快照时刻、选区小地图 30%、尺度曲线与三条口径图例、明细表 9 条） |
+| `vm-maint-exec.png` | 航道养护信息综合展示 · 生产执行主题（计划量 vs 验收量并列柱，单位切换） |
+| `vm-maint-exec2.png` | 生产执行 · 单位：km 完成率 60%（有效计划 10 km / 已验收 6 km / 待验收 2 km 不计入） |
+| `vm-spatial-1.png` | 航道地理空间信息展示 · 时空查询（280px 条件面板、选区面积与坐标基准、命中 13 个对象 / 349 条记录、明细与图例） |
+| `vm-spatial-cmp.png` | 航道地理空间信息展示 · 历年对比（基期 A / 对比期 B、差值 B−A、共同覆盖 49%、差异表与可比性检查） |
+| `vm-spatial-report.png` | 对比报告预览（报告号、两期测次、坐标基准、匹配方法、共同覆盖、可比性六项、差异表、未匹配单列与限制说明） |
 | `pm-route.png` | 移动端 · 巡查路径规划（任务/已存/规划路线三页签、必经点调序删除、覆盖 5/5、受限段） |
 | `pm-window.png` | 移动端 · 作业窗口推荐（四项气象 8 列时间带、超限红格、缺测说明、窗口卡与查看依据） |
 | `pm-message.png` | 移动端 · 消息通知中心（全部/未读 4、五类筛选、同日合并、未读圆点） |

@@ -555,6 +555,30 @@ const routes = [
         component: () => import('../views/report/PlanEvaluationReport.vue'),
         meta: { title: '养护计划执行考评', group: '业务报表与统计分析管理', ownCrumb: true }
       },
+      {
+        path: 'visual/map',
+        name: 'visualMap',
+        component: () => import('../views/VisualMapView.vue'),
+        meta: { title: '综合信息地图展示', group: '航道养护尺度动态发布', parent: '综合信息可视化展示' }
+      },
+      {
+        path: 'visual/dynamic',
+        name: 'visualDynamic',
+        component: () => import('../views/VisualDynamicView.vue'),
+        meta: { title: '航道动态信息综合展示', group: '航道养护尺度动态发布', parent: '综合信息可视化展示' }
+      },
+      {
+        path: 'visual/maintenance',
+        name: 'visualMaintenance',
+        component: () => import('../views/VisualMaintenanceView.vue'),
+        meta: { title: '航道养护信息综合展示', group: '航道养护尺度动态发布', parent: '综合信息可视化展示' }
+      },
+      {
+        path: 'visual/spatial',
+        name: 'visualSpatial',
+        component: () => import('../views/VisualSpatialView.vue'),
+        meta: { title: '航道地理空间信息展示', group: '航道养护尺度动态发布', parent: '综合信息可视化展示' }
+      },
       ...moduleRoutes
     ]
   },
