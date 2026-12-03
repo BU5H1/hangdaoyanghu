@@ -1,0 +1,168 @@
+/* 5.2.2.1 综合信息可视化展示 —— 四个页面（地图 / 动态 / 养护 / 空间）的共用样式
+   统一前缀 vs-（visual system），避免与 sw-（尺度预警）/ station- / terminal- 冲突。
+   页面专属样式仍写在各自单文件组件的 <style scoped> 里。 */
+
+.vs-page { padding: 14px 16px 22px; }
+/* 地图型页面：整页不滚动，工作区吃满剩余高度（顶栏 68 + 面包屑 44） */
+.vs-page.fill { padding: 0; height: calc(100vh - 112px); min-height: 540px; display: flex; flex-direction: column; overflow: hidden; }
+
+.vs-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.vs-page.fill .vs-head { padding: 12px 16px 0; margin-bottom: 10px; flex: none; }
+.vs-head h1 { font-size: 20px; font-weight: 700; color: #1845a0; margin: 0; }
+.vs-head .sub { font-size: 12px; color: #8a99ad; margin-top: 4px; line-height: 1.65; max-width: 1180px; }
+.vs-head .sp { flex: 1; }
+.vs-head .acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vs-sample { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #b07a00; background: #fff8e6; border: 1px solid #f5dfa8; border-radius: 10px; padding: 1px 8px; }
+
+.vs-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.vs-kpis.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vs-kpis.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vs-kpi { background: #fff; border-radius: 6px; padding: 10px 12px; box-shadow: 0 1px 4px rgba(16, 68, 145, .06); border-left: 3px solid #006fff; }
+.vs-kpi.clickable { cursor: pointer; transition: box-shadow .15s, transform .15s; }
+.vs-kpi.clickable:hover { box-shadow: 0 3px 10px rgba(16, 68, 145, .12); }
+.vs-kpi.clickable.on { outline: 2px solid #006fff; outline-offset: 1px; }
+.vs-kpi .k { font-size: 12px; color: #7a8aa0; display: flex; align-items: center; gap: 4px; }
+.vs-kpi .k .hint { margin-left: auto; font-size: 10px; color: #9aabc2; }
+.vs-kpi .v { font-size: 24px; font-weight: 700; color: #163a6b; line-height: 1.25; }
+.vs-kpi .v small { font-size: 12px; font-weight: 400; color: #8a99ad; margin-left: 3px; }
+.vs-kpi .f { font-size: 11px; color: #8a99ad; }
+.vs-kpi.ok { border-left-color: #01b27b; }
+.vs-kpi.warn { border-left-color: #e6a20b; }
+.vs-kpi.bad { border-left-color: #f56c6c; }
+.vs-kpi.info { border-left-color: #006fff; }
+.vs-kpi.mute { border-left-color: #a9b6c6; }
+
+.vs-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #fff; padding: 9px 12px; border-radius: 6px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(16, 68, 145, .06); }
+.vs-page.fill .vs-filter { margin: 0 16px 10px; flex: none; }
+.vs-filter .grow { flex: 1; }
+
+.vs-panel { background: #fff; border-radius: 6px; padding: 12px 14px; box-shadow: 0 1px 4px rgba(16, 68, 145, .06); }
+.vs-panel + .vs-panel { margin-top: 12px; }
+.vs-panel-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.vs-panel-head .t { font-size: 14px; font-weight: 700; color: #1845a0; }
+.vs-panel-head .sp { flex: 1; }
+.vs-panel-head .hint { font-size: 12px; color: #8a99ad; }
+
+.vs-split { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 12px; align-items: start; }
+.vs-split.main-right { grid-template-columns: minmax(0, 1fr) 340px; }
+.vs-split.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.vs-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+/* ---------- 地图工作区：图层树 / 工具条 / 鹰眼 / 状态注记 ---------- */
+.vs-workspace { position: relative; flex: 1; min-height: 0; margin: 0 16px 12px; border-radius: 6px; overflow: hidden; background: #eaf1fa; box-shadow: 0 1px 4px rgba(16, 68, 145, .08); }
+.vs-workspace > .vs-map { position: absolute; inset: 0; }
+.vs-float { position: absolute; z-index: 500; background: #fff; border-radius: 6px; box-shadow: 0 2px 10px rgba(9, 40, 88, .18); }
+.vs-float.lt { left: 10px; top: 10px; }
+.vs-float.rt { right: 10px; top: 10px; }
+.vs-float.rb { right: 10px; bottom: 10px; padding: 4px; }
+.vs-float.lb { left: 10px; bottom: 10px; padding: 6px 9px; font-size: 11px; color: #4a5c74; line-height: 1.7; background: rgba(255, 255, 255, .94); }
+
+.vs-tree { width: 232px; transition: width .16s; }
+.vs-tree.collapsed { width: 36px; }
+.vs-tree-head { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid #eef2f8; font-size: 13px; font-weight: 700; color: #1845a0; }
+.vs-tree-head .sp { flex: 1; }
+.vs-tree-head .fold { cursor: pointer; color: #7a8aa0; font-size: 12px; }
+.vs-tree-body { max-height: calc(100vh - 330px); overflow: auto; padding: 4px 0 8px; }
+.vs-tree-group-head { display: flex; align-items: center; gap: 4px; padding: 5px 8px 5px 10px; font-size: 12px; font-weight: 700; color: #33475f; cursor: pointer; user-select: none; }
+.vs-tree-group-head .arrow { font-size: 10px; color: #8a99ad; transition: transform .15s; }
+.vs-tree-group-head.open .arrow { transform: rotate(90deg); }
+.vs-tree-row { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 16px; font-size: 12px; color: #33475f; cursor: pointer; }
+.vs-tree-row:hover { background: #f4f9ff; }
+.vs-tree-row .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-tree-row .range { font-size: 10px; color: #a06a00; background: #fff8e6; border-radius: 3px; padding: 0 3px; white-space: nowrap; }
+.vs-tree-row .lock { font-size: 10px; color: #8a99ad; }
+.vs-tree-row.off .nm { color: #a9b6c6; }
+.vs-sym { width: 12px; height: 12px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+
+.vs-toolbar { display: flex; flex-direction: column; gap: 4px; padding: 5px; }
+.vs-tool { width: 34px; height: 30px; border: 0; border-radius: 4px; background: #f4f7fc; color: #33475f; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.vs-tool:hover { background: #e8f1ff; color: #006fff; }
+.vs-tool.on { background: #006fff; color: #fff; }
+.vs-tool:disabled { color: #c3ccd9; background: #f7f9fc; cursor: not-allowed; }
+
+.vs-overview { width: 160px; height: 110px; border: 2px solid #fff; border-radius: 4px; overflow: hidden; background: #dce7f6; }
+.vs-overview-cap { font-size: 10px; color: #7a8aa0; text-align: center; padding: 2px 0 0; }
+
+.vs-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; padding: 0 5px; border-radius: 3px; border: 1px solid transparent; white-space: nowrap; line-height: 18px; }
+.vs-badge.ok { color: #0d6b4c; background: #edfaf4; border-color: #c5ebdb; }
+.vs-badge.stale { color: #a06a00; background: #fff8e6; border-color: #f3dcae; }
+.vs-badge.warn { color: #a06a00; background: #fff8e6; border-color: #f3dcae; }
+.vs-badge.bad { color: #b3261e; background: #fff1f1; border-color: #f6c9c9; }
+.vs-badge.unknown, .vs-badge.mute { color: #6b7a8d; background: #f2f5f9; border-color: #dde5ee; }
+.vs-badge.info { color: #1f4f92; background: #eef5ff; border-color: #cfe2ff; }
+.vs-badge .sym { font-size: 10px; }
+
+/* ---------- 结果栏 / 明细 / 标签 ---------- */
+.vs-resultbar { flex: none; margin: 0 16px 12px; background: #fff; border-radius: 6px; box-shadow: 0 1px 4px rgba(16, 68, 145, .06); }
+.vs-resultbar-head { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-bottom: 1px solid #eef2f8; font-size: 13px; font-weight: 700; color: #1845a0; }
+.vs-resultbar-head .sp { flex: 1; }
+.vs-resultbar-body { max-height: 220px; overflow: auto; }
+.vs-vsplit { width: 1px; height: 11px; background: #e2e9f4; margin: 0 6px; }
+
+.vs-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #1845a0; background: #eef5ff; border: 1px solid #cfe2ff; border-radius: 11px; padding: 1px 8px; margin-right: 6px; }
+.vs-chip .x { cursor: pointer; color: #7a8aa0; font-size: 12px; line-height: 1; }
+.vs-chip .x:hover { color: #e04a4a; }
+.vs-chip.solid { background: #006fff; border-color: #006fff; color: #fff; }
+
+.vs-empty { padding: 26px 10px; text-align: center; color: #8a99ad; font-size: 13px; line-height: 1.8; }
+.vs-empty .t { font-weight: 700; color: #5b6f8c; margin-bottom: 4px; }
+
+.vs-note { font-size: 12px; color: #7a8aa0; line-height: 1.7; }
+.vs-note.warn { color: #a06a00; }
+.vs-note.bad { color: #c0392b; }
+.vs-banner { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 4px; font-size: 12px; line-height: 1.65; margin-bottom: 10px; }
+.vs-banner.warn { background: #fff8e8; border: 1px solid #f3dcae; color: #8a5b00; }
+.vs-banner.bad { background: #fff1f1; border: 1px solid #f6c9c9; color: #a52a2a; }
+.vs-banner.info { background: #eef5ff; border: 1px solid #cfe2ff; color: #1f4f92; }
+.vs-banner.ok { background: #edfaf4; border: 1px solid #c5ebdb; color: #0d6b4c; }
+.vs-banner .ico { font-weight: 700; }
+
+.vs-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.vs-table th, .vs-table td { border: 1px solid #e6edf6; padding: 6px 8px; text-align: left; vertical-align: top; }
+.vs-table th { background: #f5f9ff; color: #1845a0; font-weight: 600; }
+.vs-table td.num, .vs-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.vs-table tr.pick td { background: #f4f9ff; }
+.vs-table .diff-up { color: #c0392b; font-weight: 700; }
+.vs-table .diff-down { color: #0d6b4c; }
+
+.vs-mono { font-family: "JetBrains Mono", Consolas, Monaco, monospace; font-size: 12px; }
+.vs-strong { font-weight: 700; color: #163a6b; }
+.vs-muted { color: #8a99ad; }
+.vs-gap { height: 10px; }
+.vs-scroll { overflow: auto; }
+.vs-map { position: relative; background: #eaf1fa; border-radius: 4px; overflow: hidden; }
+.vs-map .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #7a8aa0; font-size: 13px; background: #f6f9fe; }
+
+.vs-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+.vs-field-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vs-field { margin-bottom: 10px; }
+.vs-field .label { font-size: 12px; color: #7a8aa0; margin-bottom: 3px; }
+.vs-field .val { font-size: 13px; color: #1f2d3d; }
+
+.vs-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: #5b6b80; margin-top: 8px; }
+.vs-legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+
+.vs-cand { max-height: 260px; overflow: auto; }
+.vs-cand-item { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid #e6edf6; border-radius: 5px; margin-bottom: 6px; cursor: pointer; font-size: 12px; }
+.vs-cand-item:hover { border-color: #bcd3f2; background: #f7fbff; }
+.vs-cand-item .idx { width: 18px; height: 18px; border-radius: 50%; background: #eef5ff; color: #1845a0; font-size: 11px; display: flex; align-items: center; justify-content: center; flex: none; }
+.vs-cand-item .nm { font-weight: 600; color: #163a6b; }
+.vs-cand-item .ty { color: #8a99ad; }
+.vs-cand-item .sp { flex: 1; }
+
+.vs-slider-wrap { padding: 8px 4px 0; }
+.vs-tick-labels { display: flex; justify-content: space-between; font-size: 11px; color: #8a99ad; padding: 0 2px; }
+
+.vs-trend-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.vs-dual { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+
+.vs-source { border: 1px solid #e6edf6; border-radius: 5px; padding: 10px 12px; background: #fbfdff; }
+.vs-source .h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.vs-source .h .id { font-weight: 700; color: #1845a0; }
+
+.vs-check { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px dashed #edf1f7; font-size: 12px; }
+.vs-check:last-child { border-bottom: 0; }
+.vs-check .nm { width: 104px; flex: none; font-weight: 600; color: #33475f; }
+.vs-check .std { flex: 1; color: #7a8aa0; }
+
+.vs-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }

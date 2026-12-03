@@ -11,6 +11,7 @@ import './styles/scale-warning.css'
 import './styles/patrol-inspection.css'
 import './styles/patrol-mobile.css'
 import './styles/report-suite.css'
+import './styles/visual.css'
 import App from './App.vue'
 import router from './router'
 

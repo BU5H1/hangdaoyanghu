@@ -318,6 +318,22 @@ baseGroups.push({
   children: REPORT_CHILDREN
 })
 
+// 5.2.2.1 综合信息可视化展示：新增一级菜单「航道养护尺度动态发布」，
+// 二级分组「综合信息可视化展示」下平铺 4 个页面；面包屑三段式（分组 › 子分组 › 功能名）
+// 由 AppLayout 按 meta.group / meta.parent / meta.title 生成，不用 ownCrumb。
+const VISUAL_GROUP = '航道养护尺度动态发布'
+const VISUAL_CHILDREN = [
+  { title: '综合信息地图展示', path: '/visual/map' },
+  { title: '航道动态信息综合展示', path: '/visual/dynamic' },
+  { title: '航道养护信息综合展示', path: '/visual/maintenance' },
+  { title: '航道地理空间信息展示', path: '/visual/spatial' }
+]
+baseGroups.push({
+  title: VISUAL_GROUP,
+  icon: GROUP_ICONS[VISUAL_GROUP] || 'DataLine',
+  children: [{ title: '综合信息可视化展示', folder: true, children: VISUAL_CHILDREN }]
+})
+
 export const menuGroups = baseGroups
 
 export const flatMenu = menuGroups.reduce((acc, g) => acc.concat(g.children.reduce((a, c) => a.concat(c.folder ? c.children : [c]), [])), [])
